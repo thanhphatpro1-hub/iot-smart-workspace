@@ -1,0 +1,28 @@
+# Secrets & local configs
+.env
+firmware/yolouno_node/include/config.h
+firmware/test_hardware/include/config.h
+
+# Local SQLite databases
+*.db
+*.db-wal
+*.db-shm
+
+# Python & PlatformIO build artifacts
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pio/
+.vscode/.browse.c_cpp.db*
+
+# OS & Office temp files
+.DS_Store
+Thumbs.db
+~$*.docx
+
+# Lecturer reference files (used locally for Gate 4 report generation)
+docs/reference/
+
+# Keep trained AI model tracked for Laptop backup portability
+!ai/models/*.joblib

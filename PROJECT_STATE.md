@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-14` (**Gate 1 COMPLETED** — Verified CoreIOT JSONs & Bidirectional RPC)
+> **Cập nhật lần cuối:** `2026-12-14` (Gate 2A Completed — Firmware Built & Verified, `IN_PROGRESS_AWAITING_HARDWARE`)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
@@ -15,7 +15,7 @@
 
 ---
 
-## 2. Kết quả Đo Công cụ & Thư viện Thực tế trên Máy (Gate 0 → Gate 1A)
+## 2. Kết quả Đo Công cụ & Thư viện Thực tế trên Máy (Gate 0 → Gate 2A)
 
 | Công cụ / Môi trường | Đường dẫn / Nguồn thực tế | Phiên bản / Kết quả thực tế | Trạng thái |
 |---|---|---|---|
@@ -27,7 +27,7 @@
 | **Git (`git`)** | `C:\Program Files\Git\cmd\git.exe` | `git version 2.56.1.windows.1` (`user.name=thanhphatpro1-hub`, `user.email=thanhphatpro1@gmail.com`) | PASS |
 | **Git `.gitignore` Check** | `git check-ignore` | Chặn đủ `.env`, `config.h`, `*.db*`, `.venv/`, `docs/reference/`, `~$*.docx`; giữ `ai/models/*.joblib` | PASS |
 | **VS Code (`code`)** | `C:\Users\GBC\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd` | `1.149.0 (fd90a6deb021003d28f232fd2199a70348aa3d28, x64)` | PASS |
-| **PlatformIO CLI (`pio`)** | PATH & `C:\Users\GBC\.platformio\penv\Scripts\pio.exe` | `NOT FOUND` | WARN *(cần cài trước Gate 2)* |
+| **PlatformIO CLI (`pio`)** | `C:\Users\GBC\.platformio\penv\Scripts\pio.exe` *(chưa nằm trong PATH hệ thống)* | `PlatformIO Core, version 6.2.0` (`espressif32@6.9.0`, `framework-arduinoespressif32@3.20017.241212`) | PASS |
 
 ### Kết quả Kiểm thử Tự động Gate 1A (`.venv`)
 - `gateway/test_gate1.py`: **5/5 PASSED, 0 FAILED**
@@ -85,6 +85,15 @@
 - **Hồi quy `gateway/test_gate1.py`:** **6/6 PASSED, 0 FAILED** (không sửa đổi mã nguồn `gateway/`).
 - **Chốt mốc Gate 1:** Toàn bộ hạng mục Gate 1 (`Gate 1A` + `Gate 1B` + `Gate 1C-1/2/3`) đã đạt `COMPLETED`, sẵn sàng chuyển sang **Gate 2** (lưu ý cài đặt PlatformIO trước khi build/flash Yolo:UNO).
 
+### Kết quả Xây dựng & Biên dịch Firmware Gate 2A (`IN_PROGRESS_AWAITING_HARDWARE`)
+- **PlatformIO CLI (`pio`):** Xác nhận tồn tại tại `C:\Users\GBC\.platformio\penv\Scripts\pio.exe` — `PlatformIO Core, version 6.2.0`.
+- **Build `firmware/test_hardware` (`pio run -d firmware/test_hardware`):** **SUCCESS** (`279.36s` lần đầu tải nền tảng `espressif32@6.9.0` + toolchain), `RAM: 5.8% (19,048 / 327,680 bytes)`, `Flash: 8.4% (281,213 / 3,342,336 bytes)`, thư viện: `Adafruit NeoPixel@1.16.0`, `Wire@2.0.0`.
+- **Build `firmware/yolouno_node` (`pio run -d firmware/yolouno_node`):** **SUCCESS** (`34.21s`), `RAM: 13.9% (45,544 / 327,680 bytes)`, `Flash: 22.9% (764,161 / 3,342,336 bytes)`, thư viện: `ArduinoJson@7.4.3`, `DHT20@0.3.3`, `Adafruit NeoPixel@1.16.0`, `WebServer@2.0.0`, `WiFi@2.0.0`, `Wire@2.0.0`.
+- **Đối chiếu hợp đồng JSON (C++ ↔ Python) & On-Device Web Server (`T07`):**
+  - Khớp 11/11 key (`seq`, `temp`, `hum`, `led`, `ip`, `ts_ms`, `cmd`, `setLed`, `value`, `req_id`, `ack_id`), xác nhận `0` log rác không phải JSON trên `Serial` ở `yolouno_node`.
+  - Đủ các route `/`, `/api/status`, `/api/led`, `/led/on`, `/led/off`; Wi-Fi 2.4GHz non-blocking (`0.0.0.0` khi chưa kết nối, không chặn luồng Serial).
+- **Bảo mật & Hồi quy:** Đã tạo `firmware/yolouno_node/include/config.h` cục bộ (placeholder) và xác nhận `git check-ignore` chặn cả `config.h` lẫn `firmware/*/.pio/`; hồi quy `gateway/test_gate1.py` đạt **6/6 PASSED**.
+
 ---
 
 ## 3. Trạng thái Thư mục `docs/reference/`
@@ -105,8 +114,8 @@
 | **Gate 1B** | Gắn GitHub remote `origin`, thêm `--max-samples N`, kiểm chứng Live CoreIOT MQTT (`app.coreiot.io:1883`, `T08`, `T15`) & đồng bộ nhánh `main` | `COMPLETED` | `2026-12-14` | `7c90c70` |
 | **Gate 1C-1** | Bổ sung RPC chỉ-đọc `getLed`/`getValue` tương thích CoreIOT Switch Control (`T11`) & tạo script 1-click `run_gateway.bat`, `run_webapp.bat` | `COMPLETED` | `2026-12-14` | `8ac6498` |
 | **Gate 1C-2** | Kiểm toán JSON CoreIOT & SQLite, nâng cấp UI Streamlit sang Light Engineering Theme | `COMPLETED` | `2026-12-14` | `ecffe1d` |
-| **Gate 1C-3 (Gate 1 Final)** | Xác thực `setValueMethod='setLed'`, `alarmType` Raise/Clear khớp 100%, bằng chứng `coreiot_rpc=DONE` & `local_web=DONE`, chốt **Gate 1 = COMPLETED** | `COMPLETED` | `2026-12-14` | `HEAD (Gate 1 final commit; backfill hash ở Gate 2)` |
-| **Gate 2** | Xác thực phần cứng (`firmware/test_hardware`) & triển khai firmware chính thức (`firmware/yolouno_node`, DHT20, Wi-Fi 2.4GHz, USB Serial) | `PENDING` | `-` | `-` |
+| **Gate 1C-3 (Gate 1 Final)** | Xác thực `setValueMethod='setLed'`, `alarmType` Raise/Clear khớp 100%, bằng chứng `coreiot_rpc=DONE` & `local_web=DONE`, chốt **Gate 1 = COMPLETED** | `COMPLETED` | `2026-12-14` | `beb7693` |
+| **Gate 2** | **Gate 2A:** Đã build thành công `test_hardware` & `yolouno_node` (`T07`); **Gate 2B:** Chờ cắm mạch Yolo:UNO + DHT20 thật để nạp & xác thực COM/I2C/LED/Wi-Fi | `IN_PROGRESS_AWAITING_HARDWARE` | `2026-12-14` | `HEAD (Gate 2A commit; backfill hash ở Gate 2B)` |
 | **Gate 3** | Thu thập 300–500 mẫu DHT20 thật, huấn luyện & lưu `RandomForestClassifier` (`ai/models/*.joblib`), tích hợp CoreIOT `T11` (Device Profile, Dashboard/RuleChain JSON) | `PENDING` | `-` | `-` |
 | **Gate 4** | Đo đạc thực nghiệm lặp lại (Mean/Min/Max), sinh biểu đồ (`docs/charts/`), hoàn thiện `README.md` và xuất báo cáo 6 chương PDF chuẩn mẫu | `PENDING` | `-` | `-` |
 
@@ -140,9 +149,13 @@
 - `gateway/web_app.py` — Giao diện Web App cục bộ Streamlit chỉ đọc/ghi SQLite (`T10`, `N06`)
 - `gateway/test_gate1.py` — Bộ kiểm thử tự động Gate 1A
 - `gateway/data/.gitkeep` — Thư mục giữ chỗ dữ liệu SQLite cục bộ (`*.db*` gitignored)
-- `firmware/test_hardware/src/.gitkeep` — Thư mục giữ chỗ firmware kiểm thử phần cứng (Gate 2)
-- `firmware/yolouno_node/include/config.example.h` — Template thông tin Wi-Fi 2.4GHz cho Yolo:UNO
-- `firmware/yolouno_node/src/.gitkeep` — Thư mục giữ chỗ firmware chính thức (Gate 2)
+- `firmware/test_hardware/platformio.ini` — Cấu hình PlatformIO (`espressif32@6.9.0`, USB CDC) kiểm thử phần cứng
+- `firmware/test_hardware/src/main.cpp` — Firmware quét I2C (`0x38` trên GPIO11/12) và kiểm thử LED `GPIO48` & NeoPixel `GPIO45`
+- `firmware/test_hardware/src/.gitkeep` — Thư mục giữ chỗ firmware kiểm thử phần cứng
+- `firmware/yolouno_node/platformio.ini` — Cấu hình PlatformIO firmware chính thức (`ArduinoJson`, `DHT20`, `Adafruit NeoPixel`)
+- `firmware/yolouno_node/include/config.example.h` — Template thông tin Wi-Fi 2.4GHz cho Yolo:UNO (`config.h` cục bộ bị gitignore)
+- `firmware/yolouno_node/src/main.cpp` — Firmware chính thức Yolo:UNO: DHT20 + Serial JSON 2 chiều + On-device Web Server (`T07`)
+- `firmware/yolouno_node/src/.gitkeep` — Thư mục giữ chỗ firmware chính thức
 - `ai/data/.gitkeep` — Thư mục giữ chỗ tập dữ liệu huấn luyện DHT20 (Gate 3)
 - `ai/models/.gitkeep` — Thư mục lưu model AI (`*.joblib` được theo dõi Git)
 - `coreiot/.gitkeep` — Thư mục lưu file export JSON Dashboard & RuleChain CoreIOT

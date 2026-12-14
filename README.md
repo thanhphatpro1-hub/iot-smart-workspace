@@ -17,10 +17,13 @@ iot-smart-workspace/
 ├── run_webapp.bat                       # 1-click Windows launcher for Streamlit Web App (port 8501)
 ├── README.md                            # Project documentation (aligned with Report Chapter 6)
 ├── firmware/
-│   ├── test_hardware/src/               # Hardware verification firmware (Gate 2)
+│   ├── test_hardware/
+│   │   ├── platformio.ini               # PlatformIO config for ESP32-S3 hardware verification
+│   │   └── src/main.cpp                 # I2C scanner (0x38) + GPIO48/GPIO45 LED verification
 │   └── yolouno_node/
-│       ├── include/config.example.h     # Wi-Fi 2.4GHz credential template
-│       └── src/                         # Production Yolo:UNO ESP32-S3 firmware (Gate 2)
+│       ├── platformio.ini               # PlatformIO config (espressif32@6.9.0, ArduinoJson, DHT20, NeoPixel)
+│       ├── include/config.example.h     # Wi-Fi 2.4GHz credential template (copy to config.h, gitignored)
+│       └── src/main.cpp                 # Production firmware: DHT20 + Serial JSON + Web Server (T07)
 ├── gateway/
 │   ├── __init__.py                      # Gateway package marker
 │   ├── db.py                            # SQLite WAL storage layer (telemetry, events, command_queue)
@@ -51,8 +54,9 @@ iot-smart-workspace/
   - `pandas==3.1.2` (Data processing & CSV export)
   - `scikit-learn==1.10.0` & `joblib==1.6.0` (AI model inference & training `T09`)
   - `matplotlib==3.11.2` & `python-docx==1.2.0` (Gate 4 experimental charts & report generation)
-- **Firmware Toolchain (Gate 2):** PlatformIO (`espressif32@6.9.0`, Arduino framework, `esp32-s3-devkitc-1`)
-- **Hardware (Gate 2):** Yolo:UNO (ESP32-S3), DHT20 Grove I2C sensor (`0x38`), USB-C data cable, 2.4GHz Wi-Fi hotspot
+- **Firmware Toolchain (Verified in Gate 2A):** PlatformIO Core `6.2.0` (`espressif32@6.9.0`, Arduino framework `3.20017.241212`, `board = esp32-s3-devkitc-1`, `-DARDUINO_USB_MODE=1 -DARDUINO_USB_CDC_ON_BOOT=1`)
+  - Libraries: `ArduinoJson@7.4.3`, `DHT20@0.3.3`, `Adafruit NeoPixel@1.16.0`
+- **Hardware (Gate 2B):** Yolo:UNO (ESP32-S3), DHT20 Grove I2C sensor (`0x38` on `SDA=GPIO11, SCL=GPIO12`), USB-C data cable, 2.4GHz Wi-Fi hotspot
 
 ## Setup Instructions
 1. **Create and populate the Python virtual environment (`.venv`):**
@@ -92,4 +96,17 @@ iot-smart-workspace/
   ```powershell
   .\.venv\Scripts\python.exe -m streamlit run gateway/web_app.py --server.port 8501
   ```
-> _Firmware build/flash commands and AI training commands will be appended in Gates 2–3._
+- **Build & Flash Yolo:UNO Firmware (PlatformIO — Gate 2):**
+  *(If `pio` is not in system `PATH`, replace `pio` with `%USERPROFILE%\.platformio\penv\Scripts\pio.exe`.)*
+  - Step 1 — Build & verify hardware pins (`firmware/test_hardware`):
+    ```powershell
+    & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware/test_hardware
+    & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware/test_hardware -t upload
+    & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor -d firmware/test_hardware -b 115200
+    ```
+  - Step 2 — Build & flash production node (`firmware/yolouno_node`, after setting 2.4GHz credentials in `include/config.h`):
+    ```powershell
+    & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware/yolouno_node
+    & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware/yolouno_node -t upload
+    ```
+> _AI training commands (`Gate 3`) will be appended after collecting 300–500 real DHT20 samples._

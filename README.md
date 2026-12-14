@@ -15,6 +15,11 @@ iot-smart-workspace/
 ├── .streamlit/config.toml               # Light engineering theme & minimal toolbar config
 ├── run_gateway.bat                      # 1-click Windows launcher for PC Gateway Service
 ├── run_webapp.bat                       # 1-click Windows launcher for Streamlit Web App (port 8501)
+├── flash_test_hardware.bat              # 1-click upload + optional 115200 monitor for test_hardware
+├── flash_yolouno.bat                    # 1-click upload for yolouno_node (checks config.h SSID)
+├── run_collect_data.bat                 # 1-click guided DHT20 dataset collection via SQLite WAL
+├── run_train_ai.bat                     # 1-click RandomForest training & 300 DPI AI charts
+├── run_benchmark.bat                    # 1-click Chapter 4 benchmark & Table 4.1 export
 ├── README.md                            # Project documentation (aligned with Report Chapter 6)
 ├── firmware/
 │   ├── test_hardware/
@@ -30,10 +35,15 @@ iot-smart-workspace/
 │   ├── ai_engine.py                     # T09 AI engine (RandomForest plugin + rule fallback)
 │   ├── gateway_service.py               # Exclusive Serial/Mock + AI + CoreIOT MQTT process (T08, T09, T15)
 │   ├── web_app.py                       # Local Streamlit dashboard & event history (T10, N06)
-│   ├── test_gate1.py                    # Automated Gate 1A verification suite
+│   ├── benchmark.py                     # Chapter 4 benchmark & Table 4.1 + 300 DPI chart generator
+│   ├── test_gate1.py                    # Automated Gate 1 verification suite (6/6 tests)
 │   └── data/                            # Local SQLite WAL database directory (DB files gitignored)
 ├── ai/
-│   ├── data/                            # Real DHT20 datasets collected at Gate 3
+│   ├── __init__.py                      # AI package marker
+│   ├── collect_data.py                  # Guided 3-phase DHT20 dataset collector (SQLite WAL)
+│   ├── train_model.py                   # RandomForestClassifier trainer & 300 DPI evaluator (T09)
+│   ├── test_gate3_pipeline.py           # Isolated dry-run test suite for AI & benchmark pipeline
+│   ├── data/                            # Real DHT20 datasets collected at Gate 3B
 │   └── models/                          # Trained RandomForest models (*.joblib tracked in Git)
 ├── coreiot/
 │   ├── workspace_dashboard.json         # Exported CoreIOT Monitoring & RPC Control Dashboard (T11)
@@ -77,9 +87,14 @@ iot-smart-workspace/
    Copy `firmware/yolouno_node/include/config.example.h` to `firmware/yolouno_node/include/config.h` (gitignored) and enter your 2.4GHz hotspot SSID/password.
 
 ## Run Instructions
-- **1-Click Windows Launchers (Recommended for Demo & Daily Testing):**
-  - Double-click **`run_gateway.bat`** to start the PC Gateway Service (checks `.venv` and `.env`, runs `gateway\gateway_service.py`).
-  - Double-click **`run_webapp.bat`** to start the Local Streamlit Web App on `http://localhost:8501` (checks `.venv`, runs `streamlit run gateway\web_app.py --server.port 8501`).
+- **1-Click Windows Launchers (Recommended for Lab & Demo — Portable across Desktop & Laptop):**
+  - `flash_test_hardware.bat` — Flash `firmware/test_hardware` and optionally open `115200` baud Serial Monitor to verify `0x38` (DHT20) and LEDs (`GPIO48` / `GPIO45`).
+  - `flash_yolouno.bat` — Validate `config.h` (warns if placeholder SSID remains) and flash `firmware/yolouno_node`.
+  - `run_gateway.bat` — Start the PC Gateway Service (`gateway/gateway_service.py`).
+  - `run_webapp.bat` — Start the Local Streamlit Web App on `http://localhost:8501`.
+  - `run_collect_data.bat` — Run guided 3-phase DHT20 data collection from SQLite WAL (`ai/collect_data.py`, keep `run_gateway.bat` running).
+  - `run_train_ai.bat` — Train `RandomForestClassifier`, save `ai/models/anomaly_rf.joblib` + `metrics_report.json`, and export 3 AI charts (`300 DPI`).
+  - `run_benchmark.bat` — Generate Chapter 4 Table 4.1 (`benchmark_summary.md`/`json`) and 3 benchmark charts (`300 DPI`).
 - **Run automated Gate 1 verification suite (`6/6` tests):**
   ```powershell
   .\.venv\Scripts\python.exe gateway/test_gate1.py
@@ -109,4 +124,20 @@ iot-smart-workspace/
     & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware/yolouno_node
     & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware/yolouno_node -t upload
     ```
-> _AI training commands (`Gate 3`) will be appended after collecting 300–500 real DHT20 samples._
+- **AI Training (`T09`) & Chapter 4 Benchmark CLI Commands:**
+  - Verify full AI + Benchmark pipeline in an isolated temporary directory (zero synthetic artifacts saved):
+    ```powershell
+    .\.venv\Scripts\python.exe ai/test_gate3_pipeline.py
+    ```
+  - Collect real DHT20 dataset (360 samples = 120/class, while `gateway_service.py` runs in `MOCK_MODE=false`):
+    ```powershell
+    .\.venv\Scripts\python.exe ai/collect_data.py --per-class 120
+    ```
+  - Train `RandomForestClassifier` and export 300 DPI AI evaluation charts:
+    ```powershell
+    .\.venv\Scripts\python.exe ai/train_model.py
+    ```
+  - Generate Chapter 4 benchmark summary (Table 4.1) and 300 DPI latency/time-series plots:
+    ```powershell
+    .\.venv\Scripts\python.exe gateway/benchmark.py
+    ```

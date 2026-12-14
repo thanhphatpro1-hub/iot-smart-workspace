@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-14` (Gate 2A Completed — Firmware Built & Verified, `IN_PROGRESS_AWAITING_HARDWARE`)
+> **Cập nhật lần cuối:** `2026-12-14` (Gate 3A Completed — AI/Benchmark Pipeline & Lab Scripts Verified, Awaiting Hardware for Gate 2B/3B)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
@@ -94,6 +94,13 @@
   - Đủ các route `/`, `/api/status`, `/api/led`, `/led/on`, `/led/off`; Wi-Fi 2.4GHz non-blocking (`0.0.0.0` khi chưa kết nối, không chặn luồng Serial).
 - **Bảo mật & Hồi quy:** Đã tạo `firmware/yolouno_node/include/config.h` cục bộ (placeholder) và xác nhận `git check-ignore` chặn cả `config.h` lẫn `firmware/*/.pio/`; hồi quy `gateway/test_gate1.py` đạt **6/6 PASSED**.
 
+### Kết quả Xây dựng & Kiểm thử Khô Pipeline AI + Benchmark Gate 3A (`COMPLETED`)
+- **Đồng bộ Model `anomaly_rf.joblib` ↔ `gateway/ai_engine.py`:** `ai/train_model.py` xuất trực tiếp đối tượng `RandomForestClassifier(n_estimators=100, max_depth=8, random_state=42)` huấn luyện trên `pd.DataFrame` đúng thứ tự 4 cột `["temperature", "humidity", "delta_temp", "delta_hum"]` với 3 nhãn chuỗi `Normal`/`Warning`/`Anomaly` — nạp trực tiếp bởi `AIEngine` (`engine_mode="rf_model"`, không cần sửa `ai_engine.py`).
+- **Bộ công cụ AI & Benchmark mới tạo:** `ai/__init__.py`, `ai/collect_data.py` (đọc SQLite WAL chống xung đột COM, chặn MOCK mặc định, reset `delta` đầu mỗi pha, hỗ trợ append/resume), `ai/train_model.py` (80/20 stratified, đo latency 1000 lần, xuất 3 biểu đồ 300 DPI), `gateway/benchmark.py` (Table 4.1 + packet loss tự tách phiên reset + 3 biểu đồ 300 DPI), `ai/test_gate3_pipeline.py`.
+- **5 script 1-click `.bat` phòng lab:** `flash_test_hardware.bat`, `flash_yolouno.bat` (cảnh báo placeholder SSID trong `config.h`), `run_collect_data.bat`, `run_train_ai.bat`, `run_benchmark.bat` (tự dò `pio` trong PATH / `%USERPROFILE%\.platformio\penv\Scripts\pio.exe` và `.venv\Scripts\python.exe`).
+- **Kết quả chạy khô `ai/test_gate3_pipeline.py` (trong `TemporaryDirectory`):** **6/6 PASSED, 0 FAILED** — thu 180 mẫu sạch (chặn 5 mẫu MOCK), train `acc=100.00%`, `model=123.75KB`, `inf_mean=16.8011ms (n=1000)`, tích hợp `AIEngine` ở chế độ `rf_model` dự đoán đúng 3/3 lớp (`Normal`, `Warning`, `Anomaly`), sinh đủ 6 file PNG 300 DPI + `benchmark_summary.md` (Table 4.1).
+- **Data Integrity & Hồi quy:** Xác nhận `ai/data/`, `ai/models/`, `docs/charts/` chỉ chứa `.gitkeep` (0 file giả lập rò rỉ); hồi quy `gateway/test_gate1.py` đạt **6/6 PASSED**.
+
 ---
 
 ## 3. Trạng thái Thư mục `docs/reference/`
@@ -115,8 +122,9 @@
 | **Gate 1C-1** | Bổ sung RPC chỉ-đọc `getLed`/`getValue` tương thích CoreIOT Switch Control (`T11`) & tạo script 1-click `run_gateway.bat`, `run_webapp.bat` | `COMPLETED` | `2026-12-14` | `8ac6498` |
 | **Gate 1C-2** | Kiểm toán JSON CoreIOT & SQLite, nâng cấp UI Streamlit sang Light Engineering Theme | `COMPLETED` | `2026-12-14` | `ecffe1d` |
 | **Gate 1C-3 (Gate 1 Final)** | Xác thực `setValueMethod='setLed'`, `alarmType` Raise/Clear khớp 100%, bằng chứng `coreiot_rpc=DONE` & `local_web=DONE`, chốt **Gate 1 = COMPLETED** | `COMPLETED` | `2026-12-14` | `beb7693` |
-| **Gate 2** | **Gate 2A:** Đã build thành công `test_hardware` & `yolouno_node` (`T07`); **Gate 2B:** Chờ cắm mạch Yolo:UNO + DHT20 thật để nạp & xác thực COM/I2C/LED/Wi-Fi | `IN_PROGRESS_AWAITING_HARDWARE` | `2026-12-14` | `HEAD (Gate 2A commit; backfill hash ở Gate 2B)` |
-| **Gate 3** | Thu thập 300–500 mẫu DHT20 thật, huấn luyện & lưu `RandomForestClassifier` (`ai/models/*.joblib`), tích hợp CoreIOT `T11` (Device Profile, Dashboard/RuleChain JSON) | `PENDING` | `-` | `-` |
+| **Gate 2** | **Gate 2A:** Đã build thành công `test_hardware` & `yolouno_node` (`T07`); **Gate 2B:** Chờ cắm mạch Yolo:UNO + DHT20 thật để nạp & xác thực COM/I2C/LED/Wi-Fi | `IN_PROGRESS_AWAITING_HARDWARE` | `2026-12-14` | `331f356` |
+| **Gate 3A** | Xây dựng & kiểm thử khô toàn tuyến AI (`collect_data.py`, `train_model.py`), Benchmark Chương 4 (`benchmark.py`), `test_gate3_pipeline.py` & 5 script lab `.bat` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 3A commit; backfill hash ở Gate 2B/3B)` |
+| **Gate 3B** | Thu 360 mẫu thật từ cảm biến DHT20, huấn luyện & lưu `ai/models/anomaly_rf.joblib` thật, chạy benchmark thực nghiệm Chương 4 | `PENDING` | `-` | `-` |
 | **Gate 4** | Đo đạc thực nghiệm lặp lại (Mean/Min/Max), sinh biểu đồ (`docs/charts/`), hoàn thiện `README.md` và xuất báo cáo 6 chương PDF chuẩn mẫu | `PENDING` | `-` | `-` |
 
 ---
@@ -141,13 +149,19 @@
 - `.streamlit/config.toml` — Cấu hình Light Engineering Theme (`#0F4C81`, `toolbarMode="minimal"`) cho Streamlit Web App
 - `run_gateway.bat` — Script 1-click Windows chạy PC Gateway Service (`.venv`, kiểm tra `.env`)
 - `run_webapp.bat` — Script 1-click Windows chạy Local Streamlit Web App trên cổng `8501` (`.venv`)
+- `flash_test_hardware.bat` — Script 1-click nạp `firmware/test_hardware` & tùy chọn mở Serial Monitor `115200`
+- `flash_yolouno.bat` — Script 1-click nạp `firmware/yolouno_node` (kiểm tra & cảnh báo `config.h`)
+- `run_collect_data.bat` — Script 1-click chạy `ai/collect_data.py` thu mẫu DHT20 qua SQLite WAL
+- `run_train_ai.bat` — Script 1-click chạy `ai/train_model.py` huấn luyện RF & xuất 3 biểu đồ 300 DPI
+- `run_benchmark.bat` — Script 1-click chạy `gateway/benchmark.py` xuất bảng Table 4.1 & 3 biểu đồ 300 DPI
 - `README.md` — Tài liệu dự án chuẩn Chương 6 báo cáo (đã bổ sung hướng dẫn `.venv`, script 1-click, Gateway & Streamlit)
 - `gateway/__init__.py` — Khai báo package `gateway`
 - `gateway/db.py` — Lớp quản trị SQLite WAL (`telemetry`, `events`, `command_queue`)
 - `gateway/ai_engine.py` — Mô-đun suy luận AI (`T09`: plugin `RandomForestClassifier` + `fallback_rule`)
 - `gateway/gateway_service.py` — Tiến trình Gateway độc quyền Serial/Mock, AI, SQLite WAL & CoreIOT MQTT (`T08`, `T09`, `T15`)
 - `gateway/web_app.py` — Giao diện Web App cục bộ Streamlit chỉ đọc/ghi SQLite (`T10`, `N06`)
-- `gateway/test_gate1.py` — Bộ kiểm thử tự động Gate 1A
+- `gateway/benchmark.py` — Công cụ thống kê Chương 4 (Table 4.1) & sinh 3 biểu đồ thực nghiệm 300 DPI
+- `gateway/test_gate1.py` — Bộ kiểm thử tự động Gate 1 (6/6)
 - `gateway/data/.gitkeep` — Thư mục giữ chỗ dữ liệu SQLite cục bộ (`*.db*` gitignored)
 - `firmware/test_hardware/platformio.ini` — Cấu hình PlatformIO (`espressif32@6.9.0`, USB CDC) kiểm thử phần cứng
 - `firmware/test_hardware/src/main.cpp` — Firmware quét I2C (`0x38` trên GPIO11/12) và kiểm thử LED `GPIO48` & NeoPixel `GPIO45`
@@ -156,8 +170,12 @@
 - `firmware/yolouno_node/include/config.example.h` — Template thông tin Wi-Fi 2.4GHz cho Yolo:UNO (`config.h` cục bộ bị gitignore)
 - `firmware/yolouno_node/src/main.cpp` — Firmware chính thức Yolo:UNO: DHT20 + Serial JSON 2 chiều + On-device Web Server (`T07`)
 - `firmware/yolouno_node/src/.gitkeep` — Thư mục giữ chỗ firmware chính thức
-- `ai/data/.gitkeep` — Thư mục giữ chỗ tập dữ liệu huấn luyện DHT20 (Gate 3)
-- `ai/models/.gitkeep` — Thư mục lưu model AI (`*.joblib` được theo dõi Git)
+- `ai/__init__.py` — Khai báo package `ai`
+- `ai/collect_data.py` — Công cụ thu mẫu DHT20 3 pha qua SQLite WAL (chống xung đột COM, chặn MOCK mặc định)
+- `ai/train_model.py` — Huấn luyện `RandomForestClassifier`, đo inference latency 1000 lần & xuất 3 biểu đồ 300 DPI
+- `ai/test_gate3_pipeline.py` — Bộ kiểm thử khô toàn tuyến Gate 3A chạy trong thư mục tạm
+- `ai/data/.gitkeep` — Thư mục giữ chỗ tập dữ liệu huấn luyện DHT20 thật (Gate 3B)
+- `ai/models/.gitkeep` — Thư mục lưu model AI thật (`*.joblib` được theo dõi Git)
 - `coreiot/.gitkeep` — Thư mục lưu file export JSON Dashboard & RuleChain CoreIOT
 - `coreiot/workspace_dashboard.json` — Export JSON Dashboard giám sát & điều khiển RPC (`setLed`/`getValue`) trên CoreIOT (`T11`)
 - `coreiot/workspace_anomaly_rulechain.json` — Export JSON RuleChain tạo/tự động clear Alarm `'Workspace Anomaly Alert'` trên CoreIOT (`T11`)

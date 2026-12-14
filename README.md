@@ -9,7 +9,8 @@ iot-smart-workspace/
 ├── PROJECT_SPEC.md                      # Single Source of Truth (locked architecture & schemas)
 ├── PROJECT_STATE.md                     # Living tracker of environment, hardware, and Gate progress
 ├── AG_WORKFLOW.md                       # Internal agent discipline and workflow rules
-├── .gitignore                           # Protects secrets, local DBs, build artifacts, and docs/reference/
+├── requirements.txt                     # Pinned Python dependencies for Desktop PC & Laptop portability
+├── .gitignore                           # Protects secrets, local DBs, .venv, build artifacts, and docs/reference/
 ├── .env.example                         # Environment variable template for PC Gateway
 ├── README.md                            # Project documentation (aligned with Report Chapter 6)
 ├── firmware/
@@ -18,6 +19,12 @@ iot-smart-workspace/
 │       ├── include/config.example.h     # Wi-Fi 2.4GHz credential template
 │       └── src/                         # Production Yolo:UNO ESP32-S3 firmware (Gate 2)
 ├── gateway/
+│   ├── __init__.py                      # Gateway package marker
+│   ├── db.py                            # SQLite WAL storage layer (telemetry, events, command_queue)
+│   ├── ai_engine.py                     # T09 AI engine (RandomForest plugin + rule fallback)
+│   ├── gateway_service.py               # Exclusive Serial/Mock + AI + CoreIOT MQTT process (T08, T09, T15)
+│   ├── web_app.py                       # Local Streamlit dashboard & event history (T10, N06)
+│   ├── test_gate1.py                    # Automated Gate 1A verification suite
 │   └── data/                            # Local SQLite WAL database directory (DB files gitignored)
 ├── ai/
 │   ├── data/                            # Real DHT20 datasets collected at Gate 3
@@ -29,19 +36,48 @@ iot-smart-workspace/
 ```
 
 ## Environment Requirements
-> _Placeholder — to be finalized across Gate 1 (Python Gateway & `requirements.txt`) and Gate 2 (PlatformIO / ESP32-S3 toolchain)._
-
 - **Host OS:** Windows 10/11 (Desktop PC primary; Laptop backup supported via Git + `requirements.txt` + tracked `ai/models/*.joblib`)
-- **Python:** Python 3.x + `pip`
-- **Firmware Toolchain:** PlatformIO (`espressif32@6.9.0`, Arduino framework, `esp32-s3-devkitc-1`)
-- **Hardware:** Yolo:UNO (ESP32-S3), DHT20 Grove I2C sensor (`0x38`), USB-C data cable, 2.4GHz Wi-Fi hotspot
+- **Python Environment (Verified in Gate 1A):** Python `3.15.2` with virtual environment `.venv`
+- **Core Python Packages (`requirements.txt`):**
+  - `paho-mqtt==2.2.0` (CoreIOT MQTT v2 callback API)
+  - `pyserial==3.5` (USB Serial communication with Yolo:UNO)
+  - `python-dotenv==1.2.4` (`.env` configuration loader)
+  - `streamlit==1.68.0` (Local Web Dashboard `T10` & `N06`)
+  - `pandas==3.1.2` (Data processing & CSV export)
+  - `scikit-learn==1.10.0` & `joblib==1.6.0` (AI model inference & training `T09`)
+  - `matplotlib==3.11.2` & `python-docx==1.2.0` (Gate 4 experimental charts & report generation)
+- **Firmware Toolchain (Gate 2):** PlatformIO (`espressif32@6.9.0`, Arduino framework, `esp32-s3-devkitc-1`)
+- **Hardware (Gate 2):** Yolo:UNO (ESP32-S3), DHT20 Grove I2C sensor (`0x38`), USB-C data cable, 2.4GHz Wi-Fi hotspot
 
 ## Setup Instructions
-> _Placeholder — detailed setup commands for `.env`, `requirements.txt`, `config.h`, and CoreIOT provisioning will be documented in Gates 1–3._
-
-1. Copy `.env.example` to `.env` and fill in your CoreIOT Gateway Access Token and serial parameters.
-2. Copy `firmware/yolouno_node/include/config.example.h` to `firmware/yolouno_node/include/config.h` and configure your 2.4GHz Wi-Fi credentials.
-3. Install Python dependencies (Gate 1) and flash verified firmware via PlatformIO (Gate 2).
+1. **Create and populate the Python virtual environment (`.venv`):**
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\pip.exe install -r requirements.txt
+   ```
+2. **Configure local Gateway environment variables (`.env`, gitignored):**
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Edit `.env` and set `COREIOT_GATEWAY_TOKEN` to your real CoreIOT `Workspace-PC-Gateway` Access Token (leave `MOCK_MODE=true` for Gate 1, switch to `MOCK_MODE=false` with verified `SERIAL_PORT` at Gate 2).
+3. **Configure Yolo:UNO Wi-Fi credentials (Gate 2):**
+   Copy `firmware/yolouno_node/include/config.example.h` to `firmware/yolouno_node/include/config.h` (gitignored) and enter your 2.4GHz hotspot SSID/password.
 
 ## Run Instructions
-> _Placeholder — exact commands to launch `gateway/gateway_service.py`, `gateway/web_app.py`, AI training scripts, and verification routines will be added in Gates 1–3._
+- **Run automated Gate 1A verification suite:**
+  ```powershell
+  .\.venv\Scripts\python.exe gateway/test_gate1.py
+  ```
+- **Run PC Gateway offline mock self-test (12 samples, no MQTT required):**
+  ```powershell
+  .\.venv\Scripts\python.exe gateway/gateway_service.py --offline-test 12
+  ```
+- **Run PC Gateway Service (Terminal 1 — exclusive Serial/Mock & CoreIOT MQTT):**
+  ```powershell
+  .\.venv\Scripts\python.exe gateway/gateway_service.py
+  ```
+- **Run Local Streamlit Web App (Terminal 2 — SQLite WAL only):**
+  ```powershell
+  .\.venv\Scripts\streamlit.exe run gateway/web_app.py
+  ```
+> _Firmware build/flash commands and AI training commands will be appended in Gates 2–3._

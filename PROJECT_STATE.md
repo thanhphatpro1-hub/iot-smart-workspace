@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-13` (Pre-Flight & Gate 0)
+> **Cập nhật lần cuối:** `2026-12-14` (Gate 1A Completed)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
@@ -8,26 +8,36 @@
 ## 1. Môi trường Phát triển Chính & Chế độ Dự phòng Laptop
 - **Máy phát triển chính:** `Desktop PC — D:\AntiGravity\iot-smart-workspace`
 - **Chế độ dự phòng Laptop:**
-  - Giữ sạch `requirements.txt` bắt đầu từ Gate 1 (chưa tạo ở Gate 0).
+  - Đã khóa `requirements.txt` (`50` dòng package từ `.venv` Python `3.15.2`) ở Gate 1A để tái lập nhanh trên Laptop dự phòng.
   - Theo dõi `ai/models/*.joblib` trong Git (`!ai/models/*.joblib` đã khóa trong `.gitignore`).
   - Dùng Wi-Fi Hotspot 2.4GHz từ điện thoại cho `Yolo:UNO` (`T07`) để chuyển đổi liền mạch giữa Desktop PC và Laptop mà không phải đổi cấu hình mạng nhiều lần.
 
 ---
 
-## 2. Kết quả Đo Công cụ Thực tế trên Máy (Gate 0 Pre-Flight)
+## 2. Kết quả Đo Công cụ & Thư viện Thực tế trên Máy (Gate 0 → Gate 1A)
 
 | Công cụ / Môi trường | Đường dẫn / Nguồn thực tế | Phiên bản / Kết quả thực tế | Trạng thái |
 |---|---|---|---|
 | **OS** | Local Host (`Win32_OperatingSystem`) | `Microsoft Windows 10 Pro (Version 10.0.19045, Build 19045)` | PASS |
 | **Workspace Path** | `Get-Location` | `D:\AntiGravity\iot-smart-workspace` | PASS |
-| **Python (`python`)** | `C:\Python315\python.exe` | `Python 3.15.2` (`py -0p`: chỉ có duy nhất `-V:3.15 *`) | PASS *(lưu ý tương thích wheel khi cài package Gate 1)* |
-| **Python Launcher (`py`)** | `C:\WINDOWS\py.exe` | `Python 3.15.2` | PASS |
-| **Pip (`pip`)** | `C:\Python315\Scripts\pip.exe` | `pip 26.2.2 from C:\Python315\Lib\site-packages\pip (python 3.15)` | PASS |
-| **Git (`git`)** | `C:\Program Files\Git\cmd\git.exe` | `git version 2.56.1.windows.1` | PASS |
-| **Git User Config** | `git config user.name` / `user.email` | `thanhphatpro1-hub` / `thanhphatpro1@gmail.com` | PASS |
-| **Git `.gitignore` Check** | `git check-ignore` (Gate 0 test) | Chặn đủ 5/5 (`.env`, `config.h`, `*.db`, `docs/reference/`, `~$temp.docx`); giữ `ai/models/*.joblib` (`-v` khớp `!ai/models/*.joblib`; không `-v` trả rỗng, exit `1`) | PASS |
+| **Python & `.venv`** | `D:\AntiGravity\iot-smart-workspace\.venv\Scripts\python.exe` | `Python 3.15.2` (toàn bộ 9 thư viện cốt lõi cài thành công bằng prebuilt wheel `cp315-win_amd64`, exit `0`) | PASS |
+| **Pip (`.venv`)** | `.venv\Scripts\pip.exe` | `pip 26.2.2` (`requirements.txt` đã khóa `50` dòng package) | PASS |
+| **Core Python Libraries (`.venv`)** | `importlib.metadata` | `paho-mqtt==2.2.0`, `pyserial==3.5`, `python-dotenv==1.2.4`, `streamlit==1.68.0`, `pandas==3.1.2`, `scikit-learn==1.10.0`, `joblib==1.6.0`, `matplotlib==3.11.2`, `python-docx==1.2.0` | PASS |
+| **Git (`git`)** | `C:\Program Files\Git\cmd\git.exe` | `git version 2.56.1.windows.1` (`user.name=thanhphatpro1-hub`, `user.email=thanhphatpro1@gmail.com`) | PASS |
+| **Git `.gitignore` Check** | `git check-ignore` | Chặn đủ `.env`, `config.h`, `*.db*`, `.venv/`, `docs/reference/`, `~$*.docx`; giữ `ai/models/*.joblib` | PASS |
 | **VS Code (`code`)** | `C:\Users\GBC\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd` | `1.149.0 (fd90a6deb021003d28f232fd2199a70348aa3d28, x64)` | PASS |
 | **PlatformIO CLI (`pio`)** | PATH & `C:\Users\GBC\.platformio\penv\Scripts\pio.exe` | `NOT FOUND` | WARN *(cần cài trước Gate 2)* |
+
+### Kết quả Kiểm thử Tự động Gate 1A (`.venv`)
+- `gateway/test_gate1.py`: **5/5 PASSED, 0 FAILED**
+  1. SQLite WAL & Schema Lock: `journal_mode=wal`; 3/3 bảng (`telemetry`, `events`, `command_queue`) khớp 100% `PROJECT_SPEC.md`.
+  2. JSON Contracts: 7/7 cấu trúc Serial RX/TX/ACK & MQTT Connect/Telemetry/RPC In & Out khớp từng key.
+  3. SQLite WAL Concurrency: 2 threads đọc/ghi song song (60 writes + 60 read batches), `0` lỗi lock.
+  4. Offline Mock 12 Loops + Command Queue: `telemetry=12`, `events(Warning=1, Anomaly=1)`, `cmd#1=DONE (latency=12.34ms)`.
+  5. Syntax & Isolation: `py_compile` PASS cho 6/6 file trong `gateway/`; `web_app.py` xác nhận không import `serial`/`paho`.
+- Streamlit Smoke Check (`gateway/web_app.py`):
+  - `AppTest` với DB có dữ liệu thực + bấm `Turn LED ON`: **PASS** (`0` exceptions, `5` metrics, đẩy lệnh vào `command_queue` thành công).
+  - Headless server (`streamlit run --server.headless true --server.port 8509`): **PASS** (`/_stcore/health` trả `HTTP 200 ok`, dừng sạch).
 
 ---
 
@@ -44,8 +54,9 @@
 
 | Gate | Mô tả mục tiêu | Trạng thái | Ngày cập nhật | Commit Hash |
 |---|---|---|---|---|
-| **Gate 0** | Pre-Flight, khảo sát môi trường, khởi tạo repo, khóa `PROJECT_SPEC`, `PROJECT_STATE`, `AG_WORKFLOW` & template bảo mật | `COMPLETED` | `2026-12-13` | `HEAD (Gate 0 initial commit; backfill hash ở Gate 1)` |
-| **Gate 1** | Xây dựng PC Gateway (`gateway_service.py`, `web_app.py`, SQLite WAL, `MOCK_MODE=true`, CoreIOT MQTT) & `requirements.txt` | `PENDING` | `-` | `-` |
+| **Gate 0** | Pre-Flight, khảo sát môi trường, khởi tạo repo, khóa `PROJECT_SPEC`, `PROJECT_STATE`, `AG_WORKFLOW` & template bảo mật | `COMPLETED` | `2026-12-13` | `465bdfa` |
+| **Gate 1A** | Kiểm chứng Python 3.15.2 (`.venv`, `requirements.txt`), dựng PC Gateway (`db.py`, `ai_engine.py`, `gateway_service.py`, `web_app.py`), bộ test `test_gate1.py` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 1A commit; backfill hash ở Gate 1B)` |
+| **Gate 1B** | Kết nối thử nghiệm thực tế CoreIOT MQTT (`app.coreiot.io:1883`, token thật trong `.env`), xác thực telemetry & RPC 2 chiều ở chế độ `MOCK_MODE=true` | `PENDING` | `-` | `-` |
 | **Gate 2** | Xác thực phần cứng (`firmware/test_hardware`) & triển khai firmware chính thức (`firmware/yolouno_node`, DHT20, Wi-Fi 2.4GHz, USB Serial) | `PENDING` | `-` | `-` |
 | **Gate 3** | Thu thập 300–500 mẫu DHT20 thật, huấn luyện & lưu `RandomForestClassifier` (`ai/models/*.joblib`), tích hợp CoreIOT `T11` (Device Profile, Dashboard/RuleChain JSON) | `PENDING` | `-` | `-` |
 | **Gate 4** | Đo đạc thực nghiệm lặp lại (Mean/Min/Max), sinh biểu đồ (`docs/charts/`), hoàn thiện `README.md` và xuất báo cáo 6 chương PDF chuẩn mẫu | `PENDING` | `-` | `-` |
@@ -66,13 +77,20 @@
 - `PROJECT_SPEC.md` — Đặc tả kiến trúc & schema khóa cứng (Single Source of Truth)
 - `PROJECT_STATE.md` — Trạng thái sống của dự án
 - `AG_WORKFLOW.md` — 6 quy tắc vận hành kỷ luật nội bộ của AG
-- `.gitignore` — Luật chặn bí mật, DB cục bộ, artifacts, `docs/reference/`, giữ `ai/models/*.joblib`
-- `.env.example` — Template biến môi trường cho PC Gateway
-- `README.md` — Khung tài liệu dự án (khớp Chương 6 báo cáo)
+- `requirements.txt` — 50 dòng thư viện Python đã khóa cho `.venv` (Desktop PC & Laptop dự phòng)
+- `.gitignore` — Luật chặn bí mật, `.venv/`, DB cục bộ, artifacts, `docs/reference/`, giữ `ai/models/*.joblib`
+- `.env.example` — Template biến môi trường cho PC Gateway (file `.env` thật nằm cục bộ, gitignored)
+- `README.md` — Tài liệu dự án chuẩn Chương 6 báo cáo (đã bổ sung hướng dẫn `.venv`, Gateway & Streamlit)
+- `gateway/__init__.py` — Khai báo package `gateway`
+- `gateway/db.py` — Lớp quản trị SQLite WAL (`telemetry`, `events`, `command_queue`)
+- `gateway/ai_engine.py` — Mô-đun suy luận AI (`T09`: plugin `RandomForestClassifier` + `fallback_rule`)
+- `gateway/gateway_service.py` — Tiến trình Gateway độc quyền Serial/Mock, AI, SQLite WAL & CoreIOT MQTT (`T08`, `T09`, `T15`)
+- `gateway/web_app.py` — Giao diện Web App cục bộ Streamlit chỉ đọc/ghi SQLite (`T10`, `N06`)
+- `gateway/test_gate1.py` — Bộ kiểm thử tự động Gate 1A
+- `gateway/data/.gitkeep` — Thư mục giữ chỗ dữ liệu SQLite cục bộ (`*.db*` gitignored)
 - `firmware/test_hardware/src/.gitkeep` — Thư mục giữ chỗ firmware kiểm thử phần cứng (Gate 2)
 - `firmware/yolouno_node/include/config.example.h` — Template thông tin Wi-Fi 2.4GHz cho Yolo:UNO
 - `firmware/yolouno_node/src/.gitkeep` — Thư mục giữ chỗ firmware chính thức (Gate 2)
-- `gateway/data/.gitkeep` — Thư mục giữ chỗ dữ liệu SQLite cục bộ (`iot_local.db` gitignored)
 - `ai/data/.gitkeep` — Thư mục giữ chỗ tập dữ liệu huấn luyện DHT20 (Gate 3)
 - `ai/models/.gitkeep` — Thư mục lưu model AI (`*.joblib` được theo dõi Git)
 - `coreiot/.gitkeep` — Thư mục lưu file export JSON Dashboard & RuleChain CoreIOT

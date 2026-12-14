@@ -12,6 +12,8 @@ iot-smart-workspace/
 ├── requirements.txt                     # Pinned Python dependencies for Desktop PC & Laptop portability
 ├── .gitignore                           # Protects secrets, local DBs, .venv, build artifacts, and docs/reference/
 ├── .env.example                         # Environment variable template for PC Gateway
+├── run_gateway.bat                      # 1-click Windows launcher for PC Gateway Service
+├── run_webapp.bat                       # 1-click Windows launcher for Streamlit Web App (port 8501)
 ├── README.md                            # Project documentation (aligned with Report Chapter 6)
 ├── firmware/
 │   ├── test_hardware/src/               # Hardware verification firmware (Gate 2)
@@ -64,7 +66,10 @@ iot-smart-workspace/
    Copy `firmware/yolouno_node/include/config.example.h` to `firmware/yolouno_node/include/config.h` (gitignored) and enter your 2.4GHz hotspot SSID/password.
 
 ## Run Instructions
-- **Run automated Gate 1A verification suite:**
+- **1-Click Windows Launchers (Recommended for Demo & Daily Testing):**
+  - Double-click **`run_gateway.bat`** to start the PC Gateway Service (checks `.venv` and `.env`, runs `gateway\gateway_service.py`).
+  - Double-click **`run_webapp.bat`** to start the Local Streamlit Web App on `http://localhost:8501` (checks `.venv`, runs `streamlit run gateway\web_app.py --server.port 8501`).
+- **Run automated Gate 1 verification suite (`6/6` tests):**
   ```powershell
   .\.venv\Scripts\python.exe gateway/test_gate1.py
   ```
@@ -72,12 +77,12 @@ iot-smart-workspace/
   ```powershell
   .\.venv\Scripts\python.exe gateway/gateway_service.py --offline-test 12
   ```
-- **Run PC Gateway Service (Terminal 1 — exclusive Serial/Mock & CoreIOT MQTT):**
+- **Run PC Gateway Service manually (Terminal 1 — exclusive Serial/Mock & CoreIOT MQTT):**
   ```powershell
   .\.venv\Scripts\python.exe gateway/gateway_service.py
   ```
-- **Run Local Streamlit Web App (Terminal 2 — SQLite WAL only):**
+- **Run Local Streamlit Web App manually (Terminal 2 — SQLite WAL only):**
   ```powershell
-  .\.venv\Scripts\streamlit.exe run gateway/web_app.py
+  .\.venv\Scripts\python.exe -m streamlit run gateway/web_app.py --server.port 8501
   ```
 > _Firmware build/flash commands and AI training commands will be appended in Gates 2–3._

@@ -159,6 +159,21 @@ Hệ thống PC Gateway chạy theo mô hình **2 tiến trình Python độc l�
 {"device": "YoloUNO-Node-01", "id": 1, "data": {"success": true, "led_state": 1}}
 ```
 
+### 7.8. Tương thích MQTT RPC chỉ-đọc cho CoreIOT Switch Control (`T11`) — Topic `v1/gateway/rpc`
+> **Ghi chú (Bổ sung Gate 1C-1):** Giữ nguyên 100% hợp đồng `setLed`, Serial JSON, MQTT Telemetry và SQLite ở trên. Ngoài lệnh điều khiển chính `setLed` (`params: true|false|0|1`), Gateway hỗ trợ thêm lệnh truy vấn trạng thái chỉ-đọc `getLed` (và alias `getValue`) để widget Switch Control trên CoreIOT đồng bộ trạng thái LED ban đầu mà **không mở rộng giao thức Serial** và **không ghi vào `command_queue`**:
+
+- **Request nhận từ CoreIOT (`v1/gateway/rpc`):**
+```json
+{"device": "YoloUNO-Node-01", "data": {"id": 1, "method": "getLed", "params": {}}}
+```
+*(cũng chấp nhận `"method": "getValue"`)*
+
+- **Response phản hồi về CoreIOT (`v1/gateway/rpc`):**
+```json
+{"device": "YoloUNO-Node-01", "id": 1, "data": true}
+```
+*(trường `"data"` là kiểu boolean `true`/`false` phản ánh trạng thái LED hiện tại trong bộ nhớ Gateway)*
+
 ---
 
 ## 8. Lược Đồ SQLite (`gateway/data/iot_local.db`)

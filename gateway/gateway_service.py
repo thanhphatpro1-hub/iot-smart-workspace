@@ -174,13 +174,17 @@ def _coerce_led_value(params: Any) -> int | None:
     return None
 
 
+READONLY_RPC_METHODS = ("getLed", "getValue")
+
+
 def parse_mqtt_rpc_request(
     payload: dict[str, Any], expected_device: str
 ) -> dict[str, Any] | None:
     """Parse CoreIOT RPC request from topic v1/gateway/rpc.
 
-    Expected schema:
-        {"device": "YoloUNO-Node-01", "data": {"id": 1, "method": "setLed", "params": true}}
+    Supported methods:
+        - setLed: {"device": "YoloUNO-Node-01", "data": {"id": 1, "method": "setLed", "params": true}}
+        - getLed / getValue (read-only): {"device": "YoloUNO-Node-01", "data": {"id": 1, "method": "getLed", "params": {}}}
     """
     if not isinstance(payload, dict):
         return None
@@ -192,17 +196,25 @@ def parse_mqtt_rpc_request(
     if "id" not in data or "method" not in data:
         return None
 
+    try:
+        req_id = int(data["id"])
+    except (ValueError, TypeError):
+        return None
+
     method = str(data["method"])
+    if method in READONLY_RPC_METHODS:
+        return {
+            "device": expected_device,
+            "id": req_id,
+            "method": method,
+            "value": None,
+        }
+
     if method != "setLed":
         return None
 
     value = _coerce_led_value(data.get("params"))
     if value is None:
-        return None
-
-    try:
-        req_id = int(data["id"])
-    except (ValueError, TypeError):
         return None
 
     return {
@@ -216,7 +228,7 @@ def parse_mqtt_rpc_request(
 def build_mqtt_rpc_response(
     device_name: str, req_id: int, success: bool, led_state: int
 ) -> dict[str, Any]:
-    """Build CoreIOT RPC response for topic v1/gateway/rpc.
+    """Build CoreIOT setLed RPC response for topic v1/gateway/rpc.
 
     Exact schema:
         {"device": "YoloUNO-Node-01", "id": 1, "data": {"success": true, "led_state": 1}}
@@ -228,6 +240,21 @@ def build_mqtt_rpc_response(
             "success": bool(success),
             "led_state": 1 if int(led_state) else 0,
         },
+    }
+
+
+def build_mqtt_rpc_get_led_response(
+    device_name: str, req_id: int, led_state: int | bool
+) -> dict[str, Any]:
+    """Build CoreIOT read-only getLed/getValue RPC response for topic v1/gateway/rpc.
+
+    Exact schema:
+        {"device": "YoloUNO-Node-01", "id": 1, "data": true}
+    """
+    return {
+        "device": str(device_name),
+        "id": int(req_id),
+        "data": bool(led_state),
     }
 
 
@@ -526,6 +553,53 @@ class GatewayService:
         self._mqtt_connected.clear()
         log("WARN", f"Disconnected from CoreIOT MQTT (reason_code={reason_code})")
 
+    def handle_rpc_payload(
+        self, payload: dict[str, Any], wait_ack: bool = False
+    ) -> dict[str, Any] | None:
+        """Handle a decoded CoreIOT RPC request from v1/gateway/rpc.
+
+        - getLed / getValue: respond immediately with in-memory bool LED state (no command_queue).
+        - setLed: enqueue into SQLite command_queue for exclusive Serial/Mock execution.
+        """
+        parsed_rpc = parse_mqtt_rpc_request(payload, self.child_device)
+        if parsed_rpc is None:
+            log("WARN", f"Ignored unsupported or non-matching RPC payload: {str(payload)[:160]}")
+            return None
+
+        method = str(parsed_rpc["method"])
+        req_id = int(parsed_rpc["id"])
+
+        if method in READONLY_RPC_METHODS:
+            current_led_bool = bool(self.transport.led_state)
+            rpc_resp = build_mqtt_rpc_get_led_response(
+                device_name=self.child_device,
+                req_id=req_id,
+                led_state=current_led_bool,
+            )
+            sent = self._publish_rpc_response_mqtt(rpc_resp, wait_ack=wait_ack)
+            log(
+                "INFO",
+                f"Received CoreIOT RPC {method} rpc_id={req_id} -> "
+                f"responded data={current_led_bool} (mqtt={'OK' if sent else 'LOCAL'})",
+            )
+            return rpc_resp
+
+        cmd_id = enqueue_command(
+            db_path=self.db_path,
+            ts_ms=now_ms(),
+            source="coreiot_rpc",
+            method=method,
+            value=int(parsed_rpc["value"]),
+            status="PENDING",
+            rpc_req_id=req_id,
+        )
+        log(
+            "INFO",
+            f"Received CoreIOT RPC {method} rpc_id={req_id} value={parsed_rpc['value']} -> "
+            f"queued command id={cmd_id}",
+        )
+        return None
+
     def _on_mqtt_message(
         self, client: mqtt.Client, userdata: Any, msg: mqtt.MQTTMessage
     ) -> None:
@@ -538,25 +612,8 @@ class GatewayService:
             log("WARN", "Received malformed JSON on v1/gateway/rpc")
             return
 
-        parsed_rpc = parse_mqtt_rpc_request(payload, self.child_device)
-        if parsed_rpc is None:
-            log("WARN", f"Ignored unsupported or non-matching RPC payload: {raw_text[:160]}")
-            return
-
-        cmd_id = enqueue_command(
-            db_path=self.db_path,
-            ts_ms=now_ms(),
-            source="coreiot_rpc",
-            method=parsed_rpc["method"],
-            value=parsed_rpc["value"],
-            status="PENDING",
-            rpc_req_id=parsed_rpc["id"],
-        )
-        log(
-            "INFO",
-            f"Queued CoreIOT RPC command id={cmd_id} rpc_id={parsed_rpc['id']} "
-            f"method={parsed_rpc['method']} value={parsed_rpc['value']}",
-        )
+        # Never wait_for_publish inside the Paho network callback thread (avoids deadlock).
+        self.handle_rpc_payload(payload, wait_ack=False)
 
     def _start_mqtt(self) -> None:
         if self.offline_test is not None:
@@ -615,12 +672,16 @@ class GatewayService:
             log("WARN", f"Telemetry MQTT PUBACK wait failed: {exc}")
             return False
 
-    def _publish_rpc_response_mqtt(self, payload: dict[str, Any]) -> bool:
+    def _publish_rpc_response_mqtt(
+        self, payload: dict[str, Any], wait_ack: bool = True
+    ) -> bool:
         if self._mqtt_client is None or not self._mqtt_connected.is_set():
             return False
         info = self._mqtt_client.publish(TOPIC_RPC, json.dumps(payload), qos=1)
         if info.rc != mqtt.MQTT_ERR_SUCCESS:
             return False
+        if not wait_ack:
+            return True
         try:
             info.wait_for_publish(timeout=5.0)
             return bool(info.is_published())

@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-14` (Gate 1B Completed — Live CoreIOT MQTT Verified)
+> **Cập nhật lần cuối:** `2026-12-14` (Gate 1C-1 Completed — Read-Only `getLed` RPC & 1-Click Launchers)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
@@ -50,6 +50,12 @@
   - Trường `ts` đúng **13 chữ số** (`1797219756477`..`1797219782212`); phân bố `ai_label`: `Normal=8`, `Warning=2`, `Anomaly=2`.
 - Đối chiếu SQLite `gateway/data/iot_local.db` (`journal_mode=wal`): `telemetry=12` dòng, `events=2` dòng (`Warning=1`, `Anomaly=1`).
 
+### Kết quả Cập nhật Gate 1C-1 (`.venv`)
+- Cập nhật `PROJECT_SPEC.md` (Mục 7.8, tuân thủ Rule 2 Anti-Desync trước khi sửa code): bổ sung nhánh RPC chỉ-đọc `getLed` / `getValue` trả `{"device": "YoloUNO-Node-01", "id": <id>, "data": <true|false>}` trên `v1/gateway/rpc`, giữ nguyên 100% hợp đồng `setLed`, Serial, Telemetry và SQLite.
+- Cập nhật `gateway/gateway_service.py`: xử lý tức thời `getLed`/`getValue` từ trạng thái LED trong bộ nhớ (không đẩy vào `command_queue`, không gây deadlock Paho callback thread).
+- Kiểm thử `gateway/test_gate1.py`: **6/6 PASSED, 0 FAILED** (bao gồm bài test #6 xác thực `getLed`/`getValue` trả đúng `bool` và không ghi `command_queue`).
+- Tạo 2 script khởi chạy 1-click trên Windows: `run_gateway.bat` (843 bytes) và `run_webapp.bat` (696 bytes, `--server.port 8501`).
+
 ---
 
 ## 3. Trạng thái Thư mục `docs/reference/`
@@ -67,7 +73,9 @@
 |---|---|---|---|---|
 | **Gate 0** | Pre-Flight, khảo sát môi trường, khởi tạo repo, khóa `PROJECT_SPEC`, `PROJECT_STATE`, `AG_WORKFLOW` & template bảo mật | `COMPLETED` | `2026-12-13` | `465bdfa` |
 | **Gate 1A** | Kiểm chứng Python 3.15.2 (`.venv`, `requirements.txt`), dựng PC Gateway (`db.py`, `ai_engine.py`, `gateway_service.py`, `web_app.py`), bộ test `test_gate1.py` | `COMPLETED` | `2026-12-14` | `e8e22ec` |
-| **Gate 1B** | Gắn GitHub remote `origin`, thêm `--max-samples N`, kiểm chứng Live CoreIOT MQTT (`app.coreiot.io:1883`, `T08`, `T15`) & đồng bộ nhánh `main` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 1B commit; backfill hash ở Gate 2)` |
+| **Gate 1B** | Gắn GitHub remote `origin`, thêm `--max-samples N`, kiểm chứng Live CoreIOT MQTT (`app.coreiot.io:1883`, `T08`, `T15`) & đồng bộ nhánh `main` | `COMPLETED` | `2026-12-14` | `7c90c70` |
+| **Gate 1C-1** | Bổ sung RPC chỉ-đọc `getLed`/`getValue` tương thích CoreIOT Switch Control (`T11`) & tạo script 1-click `run_gateway.bat`, `run_webapp.bat` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 1C-1 commit; backfill hash ở Gate 1C-2)` |
+| **Gate 1C-2** | Kiểm chứng RuleChain + Alarm + Switch Control 2 chiều trên CoreIOT Dashboard & export JSON vào `coreiot/` | `PENDING` | `-` | `-` |
 | **Gate 2** | Xác thực phần cứng (`firmware/test_hardware`) & triển khai firmware chính thức (`firmware/yolouno_node`, DHT20, Wi-Fi 2.4GHz, USB Serial) | `PENDING` | `-` | `-` |
 | **Gate 3** | Thu thập 300–500 mẫu DHT20 thật, huấn luyện & lưu `RandomForestClassifier` (`ai/models/*.joblib`), tích hợp CoreIOT `T11` (Device Profile, Dashboard/RuleChain JSON) | `PENDING` | `-` | `-` |
 | **Gate 4** | Đo đạc thực nghiệm lặp lại (Mean/Min/Max), sinh biểu đồ (`docs/charts/`), hoàn thiện `README.md` và xuất báo cáo 6 chương PDF chuẩn mẫu | `PENDING` | `-` | `-` |
@@ -91,7 +99,9 @@
 - `requirements.txt` — 50 dòng thư viện Python đã khóa cho `.venv` (Desktop PC & Laptop dự phòng)
 - `.gitignore` — Luật chặn bí mật, `.venv/`, DB cục bộ, artifacts, `docs/reference/`, giữ `ai/models/*.joblib`
 - `.env.example` — Template biến môi trường cho PC Gateway (file `.env` thật nằm cục bộ, gitignored)
-- `README.md` — Tài liệu dự án chuẩn Chương 6 báo cáo (đã bổ sung hướng dẫn `.venv`, Gateway & Streamlit)
+- `run_gateway.bat` — Script 1-click Windows chạy PC Gateway Service (`.venv`, kiểm tra `.env`)
+- `run_webapp.bat` — Script 1-click Windows chạy Local Streamlit Web App trên cổng `8501` (`.venv`)
+- `README.md` — Tài liệu dự án chuẩn Chương 6 báo cáo (đã bổ sung hướng dẫn `.venv`, script 1-click, Gateway & Streamlit)
 - `gateway/__init__.py` — Khai báo package `gateway`
 - `gateway/db.py` — Lớp quản trị SQLite WAL (`telemetry`, `events`, `command_queue`)
 - `gateway/ai_engine.py` — Mô-đun suy luận AI (`T09`: plugin `RandomForestClassifier` + `fallback_rule`)

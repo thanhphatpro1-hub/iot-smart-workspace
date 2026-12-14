@@ -31,10 +31,12 @@ from gateway.db import (
     insert_telemetry,
 )
 from gateway.gateway_service import (
+    GatewayService,
     TOPIC_CONNECT,
     TOPIC_RPC,
     TOPIC_TELEMETRY,
     build_mqtt_connect_payload,
+    build_mqtt_rpc_get_led_response,
     build_mqtt_rpc_response,
     build_mqtt_telemetry_payload,
     build_serial_tx_command,
@@ -358,6 +360,83 @@ def test_5_py_compile_and_webapp_isolation() -> str:
     )
 
 
+def test_6_rpc_get_led_readonly() -> str:
+    cleanup_test_db()
+    init_db(TEST_DB_PATH)
+
+    # 1. Pure parser & builder verification for getLed and alias getValue
+    req_get_led = {
+        "device": "YoloUNO-Node-01",
+        "data": {"id": 10, "method": "getLed", "params": {}},
+    }
+    parsed_1 = parse_mqtt_rpc_request(req_get_led, "YoloUNO-Node-01")
+    assert parsed_1 == {
+        "device": "YoloUNO-Node-01",
+        "id": 10,
+        "method": "getLed",
+        "value": None,
+    }
+
+    req_get_val = {
+        "device": "YoloUNO-Node-01",
+        "data": {"id": 11, "method": "getValue"},
+    }
+    parsed_2 = parse_mqtt_rpc_request(req_get_val, "YoloUNO-Node-01")
+    assert parsed_2 == {
+        "device": "YoloUNO-Node-01",
+        "id": 11,
+        "method": "getValue",
+        "value": None,
+    }
+
+    resp_false = build_mqtt_rpc_get_led_response("YoloUNO-Node-01", 10, 0)
+    assert resp_false == {"device": "YoloUNO-Node-01", "id": 10, "data": False}
+    assert type(resp_false["data"]) is bool
+
+    resp_true = build_mqtt_rpc_get_led_response("YoloUNO-Node-01", 11, 1)
+    assert resp_true == {"device": "YoloUNO-Node-01", "id": 11, "data": True}
+    assert type(resp_true["data"]) is bool
+
+    # 2. GatewayService in-memory handler + mock MQTT publish + zero command_queue writes
+    service = GatewayService(db_path=TEST_DB_PATH, offline_test=1)
+    published: list[tuple[str, dict]] = []
+
+    class _DummyInfo:
+        rc = 0
+        def is_published(self) -> bool:
+            return True
+        def wait_for_publish(self, timeout: float = 5.0) -> None:
+            return None
+
+    class _DummyMqtt:
+        def publish(self, topic: str, payload: str, qos: int = 1) -> _DummyInfo:
+            published.append((topic, json.loads(payload)))
+            return _DummyInfo()
+
+    service._mqtt_client = _DummyMqtt()  # type: ignore[assignment]
+    service._mqtt_connected.set()
+
+    # Initial LED state = 0 -> getLed must return data=False
+    r0 = service.handle_rpc_payload(req_get_led, wait_ack=False)
+    assert r0 == {"device": "YoloUNO-Node-01", "id": 10, "data": False}
+    assert type(r0["data"]) is bool
+
+    # Turn LED ON in mock transport -> getValue must return data=True
+    ok, led_now, _ = service.transport.send_command("setLed", 1, 99)
+    assert ok and led_now == 1
+    r1 = service.handle_rpc_payload(req_get_val, wait_ack=False)
+    assert r1 == {"device": "YoloUNO-Node-01", "id": 11, "data": True}
+    assert type(r1["data"]) is bool
+
+    # Confirm published directly to v1/gateway/rpc and NEVER enqueued into command_queue
+    assert len(published) == 2
+    assert published[0] == (TOPIC_RPC, {"device": "YoloUNO-Node-01", "id": 10, "data": False})
+    assert published[1] == (TOPIC_RPC, {"device": "YoloUNO-Node-01", "id": 11, "data": True})
+    assert fetch_pending_commands(TEST_DB_PATH) == []
+
+    return "getLed & getValue return bool data (False -> True) on v1/gateway/rpc without touching command_queue"
+
+
 def main() -> int:
     tests = [
         ("1. SQLite WAL & Schema Lock", test_1_sqlite_wal_and_schema),
@@ -365,6 +444,7 @@ def main() -> int:
         ("3. SQLite WAL Multi-Thread Concurrency", test_3_wal_multithreaded_concurrency),
         ("4. Offline Mock 12 Loops + Command Queue", test_4_offline_mock_12_loops),
         ("5. Syntax (py_compile) & WebApp Isolation", test_5_py_compile_and_webapp_isolation),
+        ("6. CoreIOT Switch Read-Only RPC (getLed/getValue)", test_6_rpc_get_led_readonly),
     ]
 
     passed = 0

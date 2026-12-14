@@ -10,7 +10,7 @@ iot-smart-workspace/
 ├── PROJECT_STATE.md                     # Living tracker of environment, hardware, and Gate progress
 ├── AG_WORKFLOW.md                       # Internal agent discipline and workflow rules
 ├── requirements.txt                     # Pinned Python dependencies for Desktop PC & Laptop portability
-├── .gitignore                           # Protects secrets, local DBs, .venv, build artifacts, and docs/reference/
+├── .gitignore                           # Protects secrets, local DBs, .venv, .pio, docs/reference|output|guides
 ├── .env.example                         # Environment variable template for PC Gateway
 ├── .streamlit/config.toml               # Light engineering theme & minimal toolbar config
 ├── run_gateway.bat                      # 1-click Windows launcher for PC Gateway Service
@@ -49,7 +49,13 @@ iot-smart-workspace/
 │   ├── workspace_dashboard.json         # Exported CoreIOT Monitoring & RPC Control Dashboard (T11)
 │   └── workspace_anomaly_rulechain.json # Exported CoreIOT Anomaly Alarm & Auto-Clear RuleChain (T11)
 └── docs/
-    ├── charts/                          # Experimental measurement charts for Report Chapter 4
+    ├── generate_diagrams.py             # Generates 4 publication-grade 300 DPI technical diagrams
+    ├── build_report.py                  # Data-driven 6-chapter Word report generator from template
+    ├── report_metadata.json             # Cover page, student info & demo video timestamp config
+    ├── diagrams/                        # 4 architecture, decomposition, wiring & firmware flowchart PNGs
+    ├── charts/                          # Experimental AI & Ch.4 benchmark charts (populated at Gate 3B)
+    ├── output/                          # Generated local Word report drafts/finals (gitignored)
+    ├── guides/                          # Local demo checklist & oral exam notes (gitignored)
     └── reference/                       # Local course templates (gitignored)
 ```
 
@@ -141,3 +147,8 @@ iot-smart-workspace/
     ```powershell
     .\.venv\Scripts\python.exe gateway/benchmark.py
     ```
+- **Technical Diagrams & Automated Report Generation (Gate 4):**
+  ```powershell
+  .\.venv\Scripts\python.exe docs/generate_diagrams.py
+  .\.venv\Scripts\python.exe docs/build_report.py
+  ```

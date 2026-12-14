@@ -376,16 +376,7 @@ def build_report(
     ai_metrics = load_optional_json(METRICS_PATH)
     bench_data = load_optional_json(BENCHMARK_PATH)
 
-    # Determine output filename cleanly
-    if output_path is None:
-        cc = str(meta.get("class_code", "[ClassCode]")).strip()
-        gc = str(meta.get("group_code", "[GroupCode]")).strip()
-        if "[" in cc or "[" in gc:
-            output_path = DEFAULT_OUT_DIR / "IoTReport_Draft_Gate4A.docx"
-        else:
-            output_path = DEFAULT_OUT_DIR / f"{cc}_{gc}_IoTReport.docx"
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
+    # Smart output filename is finalized right before saving based on remaining [PENDING_...] markers.
     doc = Document(str(TEMPLATE_PATH))
     enable_update_fields_on_open(doc)
 
@@ -397,12 +388,13 @@ def build_report(
     strip_all_guidance_tables(doc)
 
     # 2. Update running header group code
+    group_display = str(meta.get("group_display", meta["group_code"])).strip()
     if len(doc.sections) > 1:
         for hp in doc.sections[1].header.paragraphs:
             if "[GroupCode]" in hp.text:
                 for run in hp.runs:
                     if "[GroupCode]" in run.text:
-                        run.text = run.text.replace("[GroupCode]", meta["group_code"])
+                        run.text = run.text.replace("[GroupCode]", group_display)
 
     # ------------------------------------------------------------------
     # FRONT MATTER: Cover, Submission Info, Task Assignment, Self-Assessment, Abbrev
@@ -417,7 +409,7 @@ def build_report(
     p_inst.text = f"Instructor: {meta['instructor']}"
 
     p_cls = find_paragraph(doc, lambda p: "Class:" in p.text and "Group:" in p.text)
-    p_cls.text = f"Class: {meta['class_code']}     –     Group: {meta['group_code']}"
+    p_cls.text = f"Class: {meta['class_code']}     –     Group: {group_display}"
 
     # Cover Student Table (SOLO -> 1 row)
     t_cover = find_table(doc, lambda t: len(t.columns) == 4 and t.rows[0].cells[1].text.strip() == "Full name")
@@ -574,8 +566,8 @@ def build_report(
         "readouts without historical logging, predictive anomaly classification, or remote alerting. "
         "Consequently, there is a clear engineering need for a low-cost, resilient IoT microclimate "
         "monitoring system that performs edge-level anomaly detection, persists local event histories "
-        "even when Internet connectivity fluctuates, and supports seamless remote monitoring and actuator "
-        "control.",
+        "even when Internet connectivity fluctuates, and provides reliable remote monitoring and LED "
+        "actuator control.",
     )
     remove_paragraph(p_11)
 
@@ -709,9 +701,9 @@ def build_report(
     p_22_fig = find_paragraph(doc, lambda p: p.text.strip() == "[Insert figure here]" and "Figure 2.2" in p._p.getnext().text)
     add_body_p_before(
         p_22_fig,
-        "Figure 2.2 decomposes the system from top-level microclimate monitoring into six cohesive "
-        "functional modules (F01–F06), tracing every pipeline stage across acquisition (F01), local "
-        "processing and AI inference (F03, F04), bidirectional transmission (F01–F03), durable storage "
+        "Figure 2.2 decomposes the system from top-level microclimate monitoring into six functional "
+        "modules (F01–F06), tracing every pipeline stage across acquisition (F01), local processing "
+        "and AI inference (F03, F04), bidirectional transmission (F01–F03), durable storage "
         "(F03, F05), and visualization/alerting (F02, F05, F06).",
     )
     p_fig22_img = p_22_fig.insert_paragraph_before("")
@@ -775,9 +767,9 @@ def build_report(
         "deltas (delta_temp and delta_hum) so sudden heating or humidification events are distinguished "
         "from slow ambient drift. Training uses 360 real DHT20 readings (120 per class) split 80/20 with "
         "stratification (n_estimators=100, max_depth=8, random_state=42). The serialized model "
-        "(ai/models/anomaly_rf.joblib) is tracked in Git for seamless Laptop backup portability, while "
-        "gateway/ai_engine.py automatically falls back to deterministic .env thresholds if the joblib "
-        "artifact is absent.",
+        "(ai/models/anomaly_rf.joblib) is tracked in Git so the system runs identically on a backup "
+        "laptop, while gateway/ai_engine.py automatically falls back to deterministic .env thresholds "
+        "if the joblib artifact is absent.",
     )
     remove_paragraph(p_234)
 
@@ -839,6 +831,57 @@ def build_report(
                 font_size=9.5,
                 align=WD_ALIGN_PARAGRAPH.CENTER if ci in (0, 3) else WD_ALIGN_PARAGRAPH.LEFT,
             )
+
+    # 2.7 Reused Platforms/Libraries vs. Self-Developed Components (Course Announcement Section 2)
+    p_ch3_brk = find_paragraph(
+        doc,
+        lambda p: p.text.strip() == "" and "w:br" in p._p.xml and p._p.getnext() is not None and "CHAPTER 3" in p._p.getnext().text,
+    )
+    add_heading_before(p_ch3_brk, "2.7. Reused Platforms/Libraries vs. Self-Developed Components", h2_style)
+    add_body_p_before(
+        p_ch3_brk,
+        "In compliance with Section 2 of the Course Project Announcement, Table 2.3 explicitly separates "
+        "existing third-party platforms and open-source libraries reused by the system from the firmware, "
+        "gateway software, machine learning pipeline, and cloud configurations designed and implemented "
+        "by the student.",
+    )
+    add_styled_table_before(
+        doc,
+        p_ch3_brk,
+        "Table 2.3. Separation of reused platforms/libraries and self-developed components",
+        ["Category", "Components & Artifacts", "Role in System"],
+        [
+            [
+                "Reused Platforms & Open-Source Libraries",
+                "CoreIOT cloud server (app.coreiot.io, ThingsBoard Gateway MQTT API, RuleChain engine, standard widgets); "
+                "PlatformIO espressif32@6.9.0 & Arduino core; open-source libraries: ArduinoJson, DHT20, Adafruit NeoPixel, "
+                "paho-mqtt, pyserial, python-dotenv, streamlit, scikit-learn, pandas, joblib, matplotlib.",
+                "Provides base cloud hosting, MQTT broker, microcontroller SDK, and standard Python/C++ protocol, plotting, and ML primitives.",
+            ],
+            [
+                "Self-Developed Firmware & Edge Hardware Logic",
+                "firmware/test_hardware/src/main.cpp (I2C 0x38 scanner + GPIO48/45 LED test); "
+                "firmware/yolouno_node/src/main.cpp (non-blocking DHT20 reader, pure JSON Serial protocol, "
+                "non-blocking 2.4GHz Wi-Fi manager, and PROGMEM On-device HTTP Web Server T07).",
+                "Implements edge sensing, bidirectional Serial JSON/ACK, and standalone local web monitoring/control on Yolo:UNO.",
+            ],
+            [
+                "Self-Developed PC Gateway, AI & Benchmark Suite",
+                "gateway/db.py (SQLite WAL layer), gateway/gateway_service.py (exclusive Serial/Mock + MQTT/RPC + cooldown events), "
+                "gateway/ai_engine.py (RandomForest plugin + rule fallback), gateway/web_app.py (Light Engineering Streamlit UI + CSV export), "
+                "ai/collect_data.py, ai/train_model.py, gateway/benchmark.py, test_gate1.py, test_gate3_pipeline.py, and 7 Windows .bat launchers.",
+                "Implements COM-safe dual-process PC Gateway (T08, T10, T15, N06), edge ML workflow (T09), and reproducible Chapter 4 measurements.",
+            ],
+            [
+                "Self-Designed CoreIOT Cloud Configurations",
+                "Workspace-Sensor-Profile (custom Device Profile), coreiot/workspace_anomaly_rulechain.json "
+                "(5-node TBEL Raise/Auto-Clear RuleChain), coreiot/workspace_dashboard.json (4-widget monitoring & setLed/getValue RPC dashboard), "
+                "and Workspace Critical Alert Notification rule.",
+                "Implements cloud device profiling, remote monitoring/control (T11), threshold/AI alerting logic (T12), and notifications (T13).",
+            ],
+        ],
+        col_widths_in=[1.45, 2.95, 2.1],
+    )
 
     # ------------------------------------------------------------------
     # CHAPTER 3. SYSTEM IMPLEMENTATION
@@ -958,7 +1001,7 @@ def build_report(
         "(gateway/gateway_service.py) connects to app.coreiot.io:1883 as gateway Workspace-PC-Gateway, waits "
         "for MQTT on_connect (rc=0) and QoS 1 PUBACK on v1/gateway/connect for child device YoloUNO-Node-01, "
         "subscribes to v1/gateway/rpc, and publishes telemetry packets with 13-digit epoch millisecond "
-        "timestamps. For seamless CoreIOT Switch compatibility, the RPC handler responds immediately to "
+        "timestamps. To match CoreIOT Switch Control behavior, the RPC handler responds immediately to "
         "read-only getLed/getValue requests using in-memory LED state without queueing, while setLed "
         "commands enter command_queue alongside local_web commands for serialized execution and immediate "
         "telemetry synchronization.",
@@ -1051,8 +1094,8 @@ def build_report(
         "automatically detects the joblib artifact, switches engine_mode from 'fallback_rule' to 'rf_model', "
         "computes online delta_temp and delta_hum from consecutive readings, and passes a 4-column "
         "pandas.DataFrame matching feature_names_in_ to obtain both the predicted class and max class "
-        "probability. End-to-end dry-run testing (ai/test_gate3_pipeline.py, 6/6 PASS) confirmed seamless "
-        "rf_model loading and zero-warning predictions across all three classes.",
+        "probability. End-to-end dry-run testing (ai/test_gate3_pipeline.py, 6/6 PASS) confirmed automatic "
+        "rf_model loading and warning-free predictions across all three classes.",
     )
     remove_paragraph(p_353)
 
@@ -1324,19 +1367,22 @@ def build_report(
         "iot-smart-workspace/\n"
         "├── PROJECT_SPEC.md                      # Single Source of Truth (locked architecture & schemas)\n"
         "├── PROJECT_STATE.md                     # Living tracker of environment, hardware & Gate progress\n"
+        "├── AG_WORKFLOW.md                       # Internal agent discipline and workflow rules\n"
         "├── requirements.txt                     # Pinned Python dependencies (50 packages)\n"
+        "├── .gitignore                           # Ignores secrets, DBs, .venv, .pio, docs/reference|output|guides\n"
         "├── .env.example                         # Environment template (.env gitignored)\n"
         "├── .streamlit/config.toml               # Light Engineering Streamlit theme\n"
+        "├── README.md                            # Project documentation (synced with Chapter 6)\n"
         "├── run_gateway.bat / run_webapp.bat     # 1-click PC Gateway & Streamlit launchers\n"
-        "├── flash_test_hardware.bat / flash_yolouno.bat # 1-click ESP32-S3 upload scripts\n"
+        "├── flash_test_hardware.bat / flash_yolouno.bat  # 1-click ESP32-S3 upload scripts\n"
         "├── run_collect_data.bat / run_train_ai.bat / run_benchmark.bat\n"
         "├── firmware/\n"
         "│   ├── test_hardware/                   # I2C scanner (0x38) + GPIO48/45 LED test\n"
         "│   └── yolouno_node/                    # Production firmware: DHT20 + Serial JSON + T07 Web\n"
-        "├── gateway/                             # db.py, ai_engine.py, gateway_service.py, web_app.py, benchmark.py\n"
-        "├── ai/                                  # collect_data.py, train_model.py, test_gate3_pipeline.py, models/\n"
+        "├── gateway/                             # db.py, ai_engine.py, gateway_service.py, web_app.py, benchmark.py, test_gate1.py\n"
+        "├── ai/                                  # collect_data.py, train_model.py, test_gate3_pipeline.py, data/, models/\n"
         "├── coreiot/                             # workspace_dashboard.json & workspace_anomaly_rulechain.json\n"
-        "└── docs/                                # generate_diagrams.py, build_report.py, diagrams/, charts/"
+        "└── docs/                                # generate_diagrams.py, build_report.py, report_metadata.json, diagrams/, charts/"
     )
     add_code_block_before(p_62_h, tree_text, font_size=8.5)
 
@@ -1402,7 +1448,10 @@ def build_report(
         "# 4. Collect 360 real DHT20 samples, train RandomForest, and generate Ch.4 benchmarks\n"
         r".\.venv\Scripts\python.exe ai/collect_data.py --per-class 120" + "\n"
         r".\.venv\Scripts\python.exe ai/train_model.py" + "\n"
-        r".\.venv\Scripts\python.exe gateway/benchmark.py",
+        r".\.venv\Scripts\python.exe gateway/benchmark.py" + "\n\n"
+        "# 5. Regenerate 300 DPI architecture/wiring diagrams and build the 6-chapter Word report\n"
+        r".\.venv\Scripts\python.exe docs/generate_diagrams.py" + "\n"
+        r".\.venv\Scripts\python.exe docs/build_report.py",
         font_size=8.4,
     )
 
@@ -1482,25 +1531,51 @@ def build_report(
     add_heading_before(p_app_content, "Appendix C. Declaration of AI Tool Usage", h2_style)
     add_body_p_before(
         p_app_content,
-        "In accordance with Section 6 of the course project regulations, the student transparently "
-        "declares the scope of AI assistance used during this project. The student independently selected "
-        "the project topic, defined the system architecture and locked protocol contracts, configured all "
-        "CoreIOT cloud entities (Workspace-PC-Gateway, Workspace-Sensor-Profile, Dashboard, RuleChain, "
-        "and Notification Center), assembled and wired the physical Yolo:UNO + DHT20 hardware, collected "
-        "experimental datasets and latency measurements, and recorded the demonstration video.",
+        "In accordance with Section 6 of the course project rules, the student states the exact scope "
+        "of AI tool usage in this project. The student independently selected the topic, defined the "
+        "system architecture and locked JSON/MQTT/SQLite contracts, configured all CoreIOT cloud "
+        "resources (Workspace-PC-Gateway, Workspace-Sensor-Profile, Dashboard, RuleChain, and "
+        "Notification Center), wired and tested the physical Yolo:UNO + DHT20 hardware, collected the "
+        "real experimental datasets and latency measurements, and recorded the demonstration video.",
     )
     add_body_p_before(
         p_app_content,
-        "AI tools (Google Gemini and Google Antigravity) were used solely as engineering productivity "
-        "assistants for code scaffolding, writing automated unit/integration test suites, diagnosing "
-        "configuration defects (such as CoreIOT RPC method naming and RuleChain alarmType mismatches), "
-        "generating clean vector diagrams, and proofreading academic English prose. All code, technical "
-        "decisions, experimental figures, and explanations in this report were reviewed, executed, verified, "
-        "and fully understood by the student.",
+        "AI tools (Google Gemini and Google Antigravity) were used as technical assistants for initial "
+        "code scaffolding, automated test script generation, configuration debugging (identifying the "
+        "CoreIOT Switch setValue/setLed mismatch and RuleChain Clear alarmType mismatch), diagram "
+        "plotting scripts, and English language proofreading. Every source file, configuration change, "
+        "measurement result, and technical explanation in this report was reviewed, executed, verified, "
+        "and understood by the student.",
     )
     remove_paragraph(p_app_content)
 
+    # Smart output filename: include _Draft_Gate4A while any [PENDING_...] marker remains;
+    # switch automatically to [ClassCode]_[GroupCode]_IoTReport.docx once Gate 4B data is complete.
+    all_doc_chunks = [p.text for p in doc.paragraphs]
+    for tbl in doc.tables:
+        for row in tbl.rows:
+            for cell in row.cells:
+                all_doc_chunks.append(cell.text)
+    has_pending = any("[PENDING_" in txt for txt in all_doc_chunks)
+
+    if output_path is None:
+        cc = str(meta.get("class_code", "[ClassCode]")).strip()
+        gc = str(meta.get("group_code", "[GroupCode]")).strip()
+        if "[" in cc or "[" in gc:
+            output_path = DEFAULT_OUT_DIR / "IoTReport_Draft_Gate4A.docx"
+        elif has_pending:
+            output_path = DEFAULT_OUT_DIR / f"{cc}_{gc}_IoTReport_Draft_Gate4A.docx"
+        else:
+            output_path = DEFAULT_OUT_DIR / f"{cc}_{gc}_IoTReport.docx"
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(output_path))
+
+    # Remove stale legacy draft filename when real class/group draft is generated
+    legacy_draft = DEFAULT_OUT_DIR / "IoTReport_Draft_Gate4A.docx"
+    if output_path != legacy_draft and legacy_draft.is_file():
+        legacy_draft.unlink()
+
     return output_path
 
 
@@ -1518,7 +1593,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--output",
         type=str,
         default=None,
-        help="Override output .docx path (default: docs/output/IoTReport_Draft_Gate4A.docx).",
+        help="Override output .docx path (default: auto-named under docs/output/ from metadata and pending status).",
     )
     return parser.parse_args(argv)
 

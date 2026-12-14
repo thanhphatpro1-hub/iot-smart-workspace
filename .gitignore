@@ -21,9 +21,10 @@ __pycache__/
 Thumbs.db
 ~$*.docx
 
-# Lecturer reference files & generated local report drafts
+# Lecturer reference files, local report drafts & internal demo/oral guides
 docs/reference/
 docs/output/
+docs/guides/
 
 # Keep trained AI model tracked for Laptop backup portability
 !ai/models/*.joblib

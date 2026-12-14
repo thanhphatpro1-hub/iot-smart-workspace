@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-14` (Gate 4A-1 Completed — 4 Technical Diagrams & Automated 6-Chapter Report Generator Verified)
+> **Cập nhật lần cuối:** `2026-12-14` (Gate 4A-2 Completed — READY FOR HARDWARE EXECUTION: Gate 2B → 3B → 4B)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
@@ -25,7 +25,7 @@
 | **Pip (`.venv`)** | `.venv\Scripts\pip.exe` | `pip 26.2.2` (`requirements.txt` đã khóa `50` dòng package) | PASS |
 | **Core Python Libraries (`.venv`)** | `importlib.metadata` | `paho-mqtt==2.2.0`, `pyserial==3.5`, `python-dotenv==1.2.4`, `streamlit==1.68.0`, `pandas==3.1.2`, `scikit-learn==1.10.0`, `joblib==1.6.0`, `matplotlib==3.11.2`, `python-docx==1.2.0` | PASS |
 | **Git (`git`)** | `C:\Program Files\Git\cmd\git.exe` | `git version 2.56.1.windows.1` (`user.name=thanhphatpro1-hub`, `user.email=thanhphatpro1@gmail.com`) | PASS |
-| **Git `.gitignore` Check** | `git check-ignore` | Chặn đủ `.env`, `config.h`, `*.db*`, `.venv/`, `docs/reference/`, `docs/output/`, `~$*.docx`; giữ `ai/models/*.joblib` | PASS |
+| **Git `.gitignore` Check** | `git check-ignore` | Chặn đủ `.env`, `config.h`, `*.db*`, `.venv/`, `docs/reference/`, `docs/output/`, `docs/guides/`, `~$*.docx`; giữ `ai/models/*.joblib` | PASS |
 | **VS Code (`code`)** | `C:\Users\GBC\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd` | `1.149.0 (fd90a6deb021003d28f232fd2199a70348aa3d28, x64)` | PASS |
 | **PlatformIO CLI (`pio`)** | `C:\Users\GBC\.platformio\penv\Scripts\pio.exe` *(chưa nằm trong PATH hệ thống)* | `PlatformIO Core, version 6.2.0` (`espressif32@6.9.0`, `framework-arduinoespressif32@3.20017.241212`) | PASS |
 
@@ -114,6 +114,15 @@
   - **Trung thực dữ liệu (`38` mốc `[PENDING_...]` chờ Gate 2B/3B/4B):** Gate 2B (`5` ảnh mạch thật & giao diện thực tế), Gate 2B/3B (`2` trạng thái triển khai kết hợp), Gate 3B (`21` số liệu AI & Table 4.1 / biểu đồ thực nghiệm), Gate 4B (`10` link & timestamp Video Demo).
 - **Bảo mật & Hồi quy:** Đã thêm `docs/output/` vào `.gitignore` (xác nhận `git check-ignore` chặn `IoTReport_Draft_Gate4A.docx`); hồi quy `gateway/test_gate1.py` đạt **6/6 PASSED** và `ai/test_gate3_pipeline.py` đạt **6/6 PASSED** (0 file giả trong `ai/data/`, `ai/models/`, `docs/charts/`).
 
+### Kết quả Hoàn thiện Metadata, Thanh lọc AI-Slop & Kiểm toán Tiền-Phần-Cứng Gate 4A-2 (`COMPLETED — READY FOR HARDWARE EXECUTION`)
+- **Metadata sinh viên thật (`docs/report_metadata.json`):** Điền `class_code="CC02"`, `group_code="2352894"`, `group_display="SOLO (2352894)"`, `student_name="NGUYỄN THÀNH PHÁT"`, `student_id="2352894"`, `student_email="phat.nguyenpro@hcmut.edu.vn"`; giữ nguyên các mốc `[PENDING_VIDEO_...]` khớp 6 clip demo.
+- **Logic tên file thông minh (`docs/build_report.py`):** Tự động xuất `docs/output/CC02_2352894_IoTReport_Draft_Gate4A.docx` (`1,931.5 KB`, `200` paragraphs, `14` tables, `5/5` ảnh `word/media/image1..5.png`, giữ TOC, đã xóa bản cũ `IoTReport_Draft_Gate4A.docx`) khi còn mốc `[PENDING_...]`, và tự chuyển sang `CC02_2352894_IoTReport.docx` khi Gate 4B hoàn tất 0 mốc pending. Trang bìa hiển thị `Class: CC02 – Group: SOLO (2352894)`, bảng phân công `100%` SOLO.
+- **Triệt tiêu "AI Slop":** Quét tự động phát hiện `4` từ blacklist trước sửa (`seamless` × 4 trong `docs/build_report.py`; `0` trong `README.md`) → sau sửa đạt **`0` từ AI-slop** trên toàn bộ `CC02_2352894_IoTReport_Draft_Gate4A.docx`, `docs/build_report.py` và `README.md`.
+- **Đối chiếu 100% `Project_Annoucement_IoT.pdf`:** Bổ sung Mục `2.7. Reused Platforms/Libraries vs. Self-Developed Components` + `Table 2.3` (khớp Mục 2 đề bài); xác nhận `Table A` (`8` Yes: `T07–T13, T15`; `T01=No`), `Table B` (`N06=Yes`), `6` chương đủ tiểu mục, `7/7` trích dẫn IEEE `[1]`–`[7]`, `0` rác mẫu, `38` mốc `[PENDING_...]` trung thực (`Gate2B=5`, `Gate2B_3B=2`, `Gate3B=21`, `Gate4B_Video=10`), và **Appendix C** minh bạch.
+- **Codebase Hygiene Audit (47 file tracked):** Kiểm tra `13` file Python, `3` file C++/header, `7` script `.bat`: phát hiện & xóa `1` unused import (`Rectangle` trong `docs/generate_diagrams.py`), `0` dead functions, `0` TODO/FIXME rác; đồng bộ 100% cây thư mục & lệnh chạy giữa `README.md` và Chương 6 báo cáo.
+- **Tài liệu nội bộ quay Demo & Vấn đáp (gitignored):** Đã thêm `docs/guides/` vào `.gitignore` (`git check-ignore` PASS) và tạo cục bộ `docs/guides/DEMO_RECORDING_CHECKLIST.md` (6 clip + CapCut + bảng điền timestamp + 5 ảnh cần chụp) cùng `docs/guides/ORAL_EXAM_GUIDE.md` (tóm tắt 60s + giải mã luồng + 12 câu vấn đáp trọng tâm).
+- **Hồi quy:** `gateway/test_gate1.py` **6/6 PASSED**, `ai/test_gate3_pipeline.py` **6/6 PASSED**.
+
 ---
 
 ## 3. Trạng thái Thư mục `docs/reference/`
@@ -138,8 +147,9 @@
 | **Gate 2** | **Gate 2A:** Đã build thành công `test_hardware` & `yolouno_node` (`T07`); **Gate 2B:** Chờ cắm mạch Yolo:UNO + DHT20 thật để nạp & xác thực COM/I2C/LED/Wi-Fi | `IN_PROGRESS_AWAITING_HARDWARE` | `2026-12-14` | `331f356` |
 | **Gate 3A** | Xây dựng & kiểm thử khô toàn tuyến AI (`collect_data.py`, `train_model.py`), Benchmark Chương 4 (`benchmark.py`), `test_gate3_pipeline.py` & 5 script lab `.bat` | `COMPLETED` | `2026-12-14` | `71fa305` |
 | **Gate 3B** | Thu 360 mẫu thật từ cảm biến DHT20, huấn luyện & lưu `ai/models/anomaly_rf.joblib` thật, chạy benchmark thực nghiệm Chương 4 | `PENDING` | `-` | `-` |
-| **Gate 4A-1** | Sinh 4 sơ đồ kỹ thuật 300 DPI (`docs/diagrams/*.png`), tạo `report_metadata.json` & công cụ tự động sinh báo cáo 6 chương (`docs/build_report.py`), kiểm toán bản thảo `.docx` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 4A-1 commit; backfill hash ở Gate 4A-2/4B)` |
-| **Gate 4B** | Ghép ảnh mạch thật, kết quả AI & benchmark Chương 4 thật (`docs/charts/`), điền link & timestamp Video Demo, cập nhật TOC và xuất báo cáo PDF nộp cuối cùng | `PENDING` | `-` | `-` |
+| **Gate 4A-1** | Sinh 4 sơ đồ kỹ thuật 300 DPI (`docs/diagrams/*.png`), tạo `report_metadata.json` & công cụ tự động sinh báo cáo 6 chương (`docs/build_report.py`), kiểm toán bản thảo `.docx` | `COMPLETED` | `2026-12-14` | `fc43806` |
+| **Gate 4A-2** | Điền metadata thật (`CC02_2352894`), triệt tiêu AI-slop (`4 -> 0`), bổ sung Mục `2.7` Reused vs. Self-Developed, hygiene audit codebase & tạo `docs/guides/` (gitignored) | `COMPLETED — READY FOR HARDWARE EXECUTION (Gate 2B -> 3B -> 4B)` | `2026-12-14` | `HEAD (Gate 4A-2 commit; backfill hash ở Gate 2B/4B)` |
+| **Gate 4B** | Ghép ảnh mạch thật, kết quả AI & benchmark Chương 4 thật (`docs/charts/`), điền link & timestamp Video Demo, cập nhật TOC và xuất `CC02_2352894_IoTReport.pdf` nộp cuối cùng | `PENDING` | `-` | `-` |
 
 ---
 
@@ -158,7 +168,7 @@
 - `PROJECT_STATE.md` — Trạng thái sống của dự án
 - `AG_WORKFLOW.md` — 6 quy tắc vận hành kỷ luật nội bộ của AG
 - `requirements.txt` — 50 dòng thư viện Python đã khóa cho `.venv` (Desktop PC & Laptop dự phòng)
-- `.gitignore` — Luật chặn bí mật, `.venv/`, DB cục bộ, artifacts, `docs/reference/`, `docs/output/`, giữ `ai/models/*.joblib`
+- `.gitignore` — Luật chặn bí mật, `.venv/`, DB cục bộ, artifacts, `docs/reference/`, `docs/output/`, `docs/guides/`, giữ `ai/models/*.joblib`
 - `.env.example` — Template biến môi trường cho PC Gateway (file `.env` thật nằm cục bộ, gitignored)
 - `.streamlit/config.toml` — Cấu hình Light Engineering Theme (`#0F4C81`, `toolbarMode="minimal"`) cho Streamlit Web App
 - `run_gateway.bat` — Script 1-click Windows chạy PC Gateway Service (`.venv`, kiểm tra `.env`)

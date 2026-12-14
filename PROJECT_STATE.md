@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-14` (Gate 3A Completed — AI/Benchmark Pipeline & Lab Scripts Verified, Awaiting Hardware for Gate 2B/3B)
+> **Cập nhật lần cuối:** `2026-12-14` (Gate 4A-1 Completed — 4 Technical Diagrams & Automated 6-Chapter Report Generator Verified)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
@@ -25,7 +25,7 @@
 | **Pip (`.venv`)** | `.venv\Scripts\pip.exe` | `pip 26.2.2` (`requirements.txt` đã khóa `50` dòng package) | PASS |
 | **Core Python Libraries (`.venv`)** | `importlib.metadata` | `paho-mqtt==2.2.0`, `pyserial==3.5`, `python-dotenv==1.2.4`, `streamlit==1.68.0`, `pandas==3.1.2`, `scikit-learn==1.10.0`, `joblib==1.6.0`, `matplotlib==3.11.2`, `python-docx==1.2.0` | PASS |
 | **Git (`git`)** | `C:\Program Files\Git\cmd\git.exe` | `git version 2.56.1.windows.1` (`user.name=thanhphatpro1-hub`, `user.email=thanhphatpro1@gmail.com`) | PASS |
-| **Git `.gitignore` Check** | `git check-ignore` | Chặn đủ `.env`, `config.h`, `*.db*`, `.venv/`, `docs/reference/`, `~$*.docx`; giữ `ai/models/*.joblib` | PASS |
+| **Git `.gitignore` Check** | `git check-ignore` | Chặn đủ `.env`, `config.h`, `*.db*`, `.venv/`, `docs/reference/`, `docs/output/`, `~$*.docx`; giữ `ai/models/*.joblib` | PASS |
 | **VS Code (`code`)** | `C:\Users\GBC\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd` | `1.149.0 (fd90a6deb021003d28f232fd2199a70348aa3d28, x64)` | PASS |
 | **PlatformIO CLI (`pio`)** | `C:\Users\GBC\.platformio\penv\Scripts\pio.exe` *(chưa nằm trong PATH hệ thống)* | `PlatformIO Core, version 6.2.0` (`espressif32@6.9.0`, `framework-arduinoespressif32@3.20017.241212`) | PASS |
 
@@ -101,6 +101,19 @@
 - **Kết quả chạy khô `ai/test_gate3_pipeline.py` (trong `TemporaryDirectory`):** **6/6 PASSED, 0 FAILED** — thu 180 mẫu sạch (chặn 5 mẫu MOCK), train `acc=100.00%`, `model=123.75KB`, `inf_mean=16.8011ms (n=1000)`, tích hợp `AIEngine` ở chế độ `rf_model` dự đoán đúng 3/3 lớp (`Normal`, `Warning`, `Anomaly`), sinh đủ 6 file PNG 300 DPI + `benchmark_summary.md` (Table 4.1).
 - **Data Integrity & Hồi quy:** Xác nhận `ai/data/`, `ai/models/`, `docs/charts/` chỉ chứa `.gitkeep` (0 file giả lập rò rỉ); hồi quy `gateway/test_gate1.py` đạt **6/6 PASSED**.
 
+### Kết quả Sinh Sơ đồ Kỹ thuật & Công cụ Tạo Báo cáo Tự động Gate 4A-1 (`COMPLETED`)
+- **Bảo toàn Template gốc (`docs/reference/IoTReport_Template.docx`):** Giữ nguyên vẹn `60,106` bytes, `LastWriteTime = 12/13/2026 9:26:38 PM`, `SHA-256 = 4c00d7fc6208060825a242ef5ca2e7f29cdcf52beedec9be28e460b3232fd112` (chỉ đọc để copy, không sửa đổi).
+- **4 Sơ đồ kỹ thuật 300 DPI (`docs/generate_diagrams.py` → `docs/diagrams/*.png`, tracked trong Git):**
+  - `fig2_1_overall_architecture.png`: `4089×2079 px`, `639,850` bytes (`624.9 KB`)
+  - `fig2_2_functional_decomposition.png`: `4179×2199 px`, `470,272` bytes (`459.2 KB`)
+  - `fig3_1_wiring_diagram.png`: `3789×1899 px`, `424,342` bytes (`414.4 KB`)
+  - `fig3_2_firmware_flowchart.png`: `3699×2499 px`, `505,338` bytes (`493.5 KB`)
+- **Công cụ sinh báo cáo tự động (`docs/build_report.py` + `docs/report_metadata.json`):**
+  - Xuất bản thảo `docs/output/IoTReport_Draft_Gate4A.docx` (`1,930.4 KB`, `196` paragraphs, `13` tables, `doc.inline_shapes = 4`, tổng ảnh `<wp:inline>` / `word/media/` = `5` gồm logo HCMUT trang bìa dạng `mc:AlternateContent` + 4 sơ đồ kỹ thuật; giữ nguyên trường Word TOC).
+  - Kiểm toán tự động `python-docx`: **PASS 100%** — đủ `8` mục đầu cấp (`CHAPTER 1`–`CHAPTER 6`, `REFERENCES`, `APPENDIX`), `0` đoạn hướng dẫn mẫu còn sót, `Sec 2.5 = 'Not used'`, `Sec 3.3 = 'Not implemented'`, `Sec 3.6.3 = 'Not implemented'`, đủ `7/7` trích dẫn IEEE `[1]`–`[7]` trong thân bài & `REFERENCES`, `Table A` đúng `8` mã `Yes` (`T07, T08, T09, T10, T11, T12, T13, T15`) & `T01 = No`, `Table B` đúng `1` mã `Yes` (`N06`).
+  - **Trung thực dữ liệu (`38` mốc `[PENDING_...]` chờ Gate 2B/3B/4B):** Gate 2B (`5` ảnh mạch thật & giao diện thực tế), Gate 2B/3B (`2` trạng thái triển khai kết hợp), Gate 3B (`21` số liệu AI & Table 4.1 / biểu đồ thực nghiệm), Gate 4B (`10` link & timestamp Video Demo).
+- **Bảo mật & Hồi quy:** Đã thêm `docs/output/` vào `.gitignore` (xác nhận `git check-ignore` chặn `IoTReport_Draft_Gate4A.docx`); hồi quy `gateway/test_gate1.py` đạt **6/6 PASSED** và `ai/test_gate3_pipeline.py` đạt **6/6 PASSED** (0 file giả trong `ai/data/`, `ai/models/`, `docs/charts/`).
+
 ---
 
 ## 3. Trạng thái Thư mục `docs/reference/`
@@ -123,9 +136,10 @@
 | **Gate 1C-2** | Kiểm toán JSON CoreIOT & SQLite, nâng cấp UI Streamlit sang Light Engineering Theme | `COMPLETED` | `2026-12-14` | `ecffe1d` |
 | **Gate 1C-3 (Gate 1 Final)** | Xác thực `setValueMethod='setLed'`, `alarmType` Raise/Clear khớp 100%, bằng chứng `coreiot_rpc=DONE` & `local_web=DONE`, chốt **Gate 1 = COMPLETED** | `COMPLETED` | `2026-12-14` | `beb7693` |
 | **Gate 2** | **Gate 2A:** Đã build thành công `test_hardware` & `yolouno_node` (`T07`); **Gate 2B:** Chờ cắm mạch Yolo:UNO + DHT20 thật để nạp & xác thực COM/I2C/LED/Wi-Fi | `IN_PROGRESS_AWAITING_HARDWARE` | `2026-12-14` | `331f356` |
-| **Gate 3A** | Xây dựng & kiểm thử khô toàn tuyến AI (`collect_data.py`, `train_model.py`), Benchmark Chương 4 (`benchmark.py`), `test_gate3_pipeline.py` & 5 script lab `.bat` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 3A commit; backfill hash ở Gate 2B/3B)` |
+| **Gate 3A** | Xây dựng & kiểm thử khô toàn tuyến AI (`collect_data.py`, `train_model.py`), Benchmark Chương 4 (`benchmark.py`), `test_gate3_pipeline.py` & 5 script lab `.bat` | `COMPLETED` | `2026-12-14` | `71fa305` |
 | **Gate 3B** | Thu 360 mẫu thật từ cảm biến DHT20, huấn luyện & lưu `ai/models/anomaly_rf.joblib` thật, chạy benchmark thực nghiệm Chương 4 | `PENDING` | `-` | `-` |
-| **Gate 4** | Đo đạc thực nghiệm lặp lại (Mean/Min/Max), sinh biểu đồ (`docs/charts/`), hoàn thiện `README.md` và xuất báo cáo 6 chương PDF chuẩn mẫu | `PENDING` | `-` | `-` |
+| **Gate 4A-1** | Sinh 4 sơ đồ kỹ thuật 300 DPI (`docs/diagrams/*.png`), tạo `report_metadata.json` & công cụ tự động sinh báo cáo 6 chương (`docs/build_report.py`), kiểm toán bản thảo `.docx` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 4A-1 commit; backfill hash ở Gate 4A-2/4B)` |
+| **Gate 4B** | Ghép ảnh mạch thật, kết quả AI & benchmark Chương 4 thật (`docs/charts/`), điền link & timestamp Video Demo, cập nhật TOC và xuất báo cáo PDF nộp cuối cùng | `PENDING` | `-` | `-` |
 
 ---
 
@@ -144,7 +158,7 @@
 - `PROJECT_STATE.md` — Trạng thái sống của dự án
 - `AG_WORKFLOW.md` — 6 quy tắc vận hành kỷ luật nội bộ của AG
 - `requirements.txt` — 50 dòng thư viện Python đã khóa cho `.venv` (Desktop PC & Laptop dự phòng)
-- `.gitignore` — Luật chặn bí mật, `.venv/`, DB cục bộ, artifacts, `docs/reference/`, giữ `ai/models/*.joblib`
+- `.gitignore` — Luật chặn bí mật, `.venv/`, DB cục bộ, artifacts, `docs/reference/`, `docs/output/`, giữ `ai/models/*.joblib`
 - `.env.example` — Template biến môi trường cho PC Gateway (file `.env` thật nằm cục bộ, gitignored)
 - `.streamlit/config.toml` — Cấu hình Light Engineering Theme (`#0F4C81`, `toolbarMode="minimal"`) cho Streamlit Web App
 - `run_gateway.bat` — Script 1-click Windows chạy PC Gateway Service (`.venv`, kiểm tra `.env`)
@@ -180,3 +194,10 @@
 - `coreiot/workspace_dashboard.json` — Export JSON Dashboard giám sát & điều khiển RPC (`setLed`/`getValue`) trên CoreIOT (`T11`)
 - `coreiot/workspace_anomaly_rulechain.json` — Export JSON RuleChain tạo/tự động clear Alarm `'Workspace Anomaly Alert'` trên CoreIOT (`T11`)
 - `docs/charts/.gitkeep` — Thư mục lưu biểu đồ đo đạc Chương 4 báo cáo
+- `docs/generate_diagrams.py` — Script sinh 4 sơ đồ kỹ thuật chuẩn 300 DPI nền trắng vào `docs/diagrams/`
+- `docs/build_report.py` — Công cụ tự động sinh báo cáo 6 chương chuẩn mẫu `IoTReport_Template.docx` (data-driven cho Gate 4A & Gate 4B)
+- `docs/report_metadata.json` — Cấu hình thông tin trang bìa, liên kết nộp bài & mốc thời gian video demo
+- `docs/diagrams/fig2_1_overall_architecture.png` — Sơ đồ kiến trúc tổng thể 4 lớp (300 DPI)
+- `docs/diagrams/fig2_2_functional_decomposition.png` — Sơ đồ phân rã chức năng `F01–F06` (300 DPI)
+- `docs/diagrams/fig3_1_wiring_diagram.png` — Sơ đồ đấu nối phần cứng Yolo:UNO + DHT20 Grove I2C (300 DPI)
+- `docs/diagrams/fig3_2_firmware_flowchart.png` — Lưu đồ thực thi firmware không chặn của `YoloUNO-Node-01` (300 DPI)

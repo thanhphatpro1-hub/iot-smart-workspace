@@ -1,0 +1,24 @@
+{
+  "project_title": "SMART WORKSPACE MICROCLIMATE & ANOMALY MONITORING SYSTEM",
+  "instructor": "Dr. Nguyễn Hòa Hưng",
+  "class_code": "[ClassCode]",
+  "group_code": "[GroupCode]",
+  "student_name": "Nguyễn Thành Phát",
+  "student_id": "[StudentID]",
+  "student_email": "[email]@hcmut.edu.vn",
+  "github_url": "https://github.com/thanhphatpro1-hub/iot-smart-workspace",
+  "video_demo_url": "[PENDING_VIDEO_DEMO_LINK]",
+  "coreiot_dashboard_url": "Not public (demonstrated in Video Demo & exported JSON in coreiot/)",
+  "submission_date": "[dd/mm/2026]",
+  "video_timestamps": {
+    "T07": "[PENDING_VIDEO_TS_CLIP_1_T07]",
+    "T08": "[PENDING_VIDEO_TS_CLIP_2_T08]",
+    "T09": "[PENDING_VIDEO_TS_CLIP_3_T09]",
+    "T10": "[PENDING_VIDEO_TS_CLIP_4_T10]",
+    "T11": "[PENDING_VIDEO_TS_CLIP_5_T11]",
+    "T12": "[PENDING_VIDEO_TS_CLIP_6_T12]",
+    "T13": "[PENDING_VIDEO_TS_CLIP_6_T13]",
+    "T15": "[PENDING_VIDEO_TS_CLIP_2_T15]",
+    "N06": "[PENDING_VIDEO_TS_CLIP_4_N06]"
+  }
+}

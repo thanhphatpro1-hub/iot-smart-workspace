@@ -12,6 +12,7 @@ iot-smart-workspace/
 ├── requirements.txt                     # Pinned Python dependencies for Desktop PC & Laptop portability
 ├── .gitignore                           # Protects secrets, local DBs, .venv, build artifacts, and docs/reference/
 ├── .env.example                         # Environment variable template for PC Gateway
+├── .streamlit/config.toml               # Light engineering theme & minimal toolbar config
 ├── run_gateway.bat                      # 1-click Windows launcher for PC Gateway Service
 ├── run_webapp.bat                       # 1-click Windows launcher for Streamlit Web App (port 8501)
 ├── README.md                            # Project documentation (aligned with Report Chapter 6)
@@ -31,7 +32,9 @@ iot-smart-workspace/
 ├── ai/
 │   ├── data/                            # Real DHT20 datasets collected at Gate 3
 │   └── models/                          # Trained RandomForest models (*.joblib tracked in Git)
-├── coreiot/                             # Exported CoreIOT Dashboard & RuleChain JSON files (T11)
+├── coreiot/
+│   ├── workspace_dashboard.json         # Exported CoreIOT Monitoring & RPC Control Dashboard (T11)
+│   └── workspace_anomaly_rulechain.json # Exported CoreIOT Anomaly Alarm & Auto-Clear RuleChain (T11)
 └── docs/
     ├── charts/                          # Experimental measurement charts for Report Chapter 4
     └── reference/                       # Local course templates (gitignored)
@@ -62,7 +65,11 @@ iot-smart-workspace/
    Copy-Item .env.example .env
    ```
    Edit `.env` and set `COREIOT_GATEWAY_TOKEN` to your real CoreIOT `Workspace-PC-Gateway` Access Token (leave `MOCK_MODE=true` for Gate 1, switch to `MOCK_MODE=false` with verified `SERIAL_PORT` at Gate 2).
-3. **Configure Yolo:UNO Wi-Fi credentials (Gate 2):**
+3. **Import CoreIOT Cloud Artifacts (`T11` — CoreIOT / ThingsBoard `v4.3.1.9`):**
+   - **RuleChain (`coreiot/workspace_anomaly_rulechain.json`):** Open **Rule Chains** → **Add rule chain (`+`)** → **Import rule chain** → select `coreiot/workspace_anomaly_rulechain.json` → **Save**. Verify `Check Anomaly Threshold` triggers `Raise Workspace Alarm` (`Workspace Anomaly Alert`, `CRITICAL`) and `Clear Workspace Alarm` (`Workspace Anomaly Alert`).
+   - **Device Profile:** Create a dedicated Device Profile for `YoloUNO-Node-01` (do not rely solely on `default`), set its **Default rule chain** to `Workspace Anomaly RuleChain`, and assign `YoloUNO-Node-01` to this profile.
+   - **Dashboard (`coreiot/workspace_dashboard.json`):** Open **Dashboards** → **Add dashboard (`+`)** → **Import dashboard** → select `coreiot/workspace_dashboard.json` → open **Entity aliases** (`WorkspaceNode`) and bind it to your `YoloUNO-Node-01` device entity. The `LED Control` switch uses RPC methods `setLed` (write) and `getValue` (read-only state sync).
+4. **Configure Yolo:UNO Wi-Fi credentials (Gate 2):**
    Copy `firmware/yolouno_node/include/config.example.h` to `firmware/yolouno_node/include/config.h` (gitignored) and enter your 2.4GHz hotspot SSID/password.
 
 ## Run Instructions

@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-14` (Gate 1C-2 Audit & UI Refinement — `IN_PROGRESS_COREIOT_RPC_FIX`)
+> **Cập nhật lần cuối:** `2026-12-14` (**Gate 1 COMPLETED** — Verified CoreIOT JSONs & Bidirectional RPC)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
@@ -73,6 +73,18 @@
   - Áp dụng Light Engineering Theme (`base="light"`, `primaryColor="#0F4C81"`, `toolbarMode="minimal"`), bố cục 3 tầng tinh gọn, không emoji/gradient/nhãn môn học, giữ nguyên tuyệt đối SQLite-only.
   - Kiểm thử: `gateway/test_gate1.py` **6/6 PASSED**, `AppTest` **PASS** (`0` exceptions, `2` bảng lệnh & sự kiện, `Export CSV=True`, click `Turn LED ON` ghi ngay `command_queue`), headless `/_stcore/health` **HTTP 200 ok** (`0` warnings về `config.toml`).
 
+### Kết quả Xác thực Lần cuối & Chốt Gate 1 (Gate 1C-3 — `COMPLETED`)
+- **Chuẩn hóa & Kiểm toán `coreiot/workspace_dashboard.json`:** Đã chuẩn hóa tên từ `workspace_monitoring_dashboard.json` → `coreiot/workspace_dashboard.json` (xóa bản trùng tên dài, `29,899` chars, `4` widgets); xác nhận **`setValueMethod = 'setLed'`**, `getValueMethod = 'getValue'`, `retrieveValueMethod = 'rpc'`, `requestTimeout = 5000`, `contains_gateway_token = False` (**PASS**).
+- **Kiểm toán `coreiot/workspace_anomaly_rulechain.json`:** `5` nodes (`5,213` chars); xác nhận `Raise Workspace Alarm` (`CRITICAL`) và `Clear Workspace Alarm` khớp tuyệt đối **`alarmType = 'Workspace Anomaly Alert'`** (`len=23`, `exact_eq = True`), `contains_gateway_token = False` (**PASS**).
+- **Kiểm toán SQLite `gateway/data/iot_local.db` (read-only, sau chạy live 2 chiều):**
+  - `telemetry`: tổng **`407`** dòng (`Normal=248`, `Warning=80`, `Anomaly=79`).
+  - `events`: tổng **`80`** dòng (`CRITICAL/Anomaly=40`, `WARNING/Warning=40`).
+  - `command_queue`: tổng **`7`** dòng — cả 2 nguồn điều khiển đều đạt `DONE`:
+    - `source='coreiot_rpc'`, `status='DONE'`: **`5`** lệnh (`min=6.850ms`, `mean=10.198ms`, `max=13.687ms`).
+    - `source='local_web'`, `status='DONE'`: **`2`** lệnh (`min=5.806ms`, `mean=9.154ms`, `max=12.502ms`).
+- **Hồi quy `gateway/test_gate1.py`:** **6/6 PASSED, 0 FAILED** (không sửa đổi mã nguồn `gateway/`).
+- **Chốt mốc Gate 1:** Toàn bộ hạng mục Gate 1 (`Gate 1A` + `Gate 1B` + `Gate 1C-1/2/3`) đã đạt `COMPLETED`, sẵn sàng chuyển sang **Gate 2** (lưu ý cài đặt PlatformIO trước khi build/flash Yolo:UNO).
+
 ---
 
 ## 3. Trạng thái Thư mục `docs/reference/`
@@ -92,7 +104,8 @@
 | **Gate 1A** | Kiểm chứng Python 3.15.2 (`.venv`, `requirements.txt`), dựng PC Gateway (`db.py`, `ai_engine.py`, `gateway_service.py`, `web_app.py`), bộ test `test_gate1.py` | `COMPLETED` | `2026-12-14` | `e8e22ec` |
 | **Gate 1B** | Gắn GitHub remote `origin`, thêm `--max-samples N`, kiểm chứng Live CoreIOT MQTT (`app.coreiot.io:1883`, `T08`, `T15`) & đồng bộ nhánh `main` | `COMPLETED` | `2026-12-14` | `7c90c70` |
 | **Gate 1C-1** | Bổ sung RPC chỉ-đọc `getLed`/`getValue` tương thích CoreIOT Switch Control (`T11`) & tạo script 1-click `run_gateway.bat`, `run_webapp.bat` | `COMPLETED` | `2026-12-14` | `8ac6498` |
-| **Gate 1C-2** | Kiểm toán JSON CoreIOT & SQLite, nâng cấp UI Streamlit chuẩn kỹ thuật; **chờ sửa `setValue -> setLed` & `Clear alarmType` trên CoreIOT để xác thực `coreiot_rpc = DONE`** | `IN_PROGRESS_COREIOT_RPC_FIX` | `2026-12-14` | `HEAD (Gate 1C-2 UI & Audit commit; chưa commit coreiot/*.json)` |
+| **Gate 1C-2** | Kiểm toán JSON CoreIOT & SQLite, nâng cấp UI Streamlit sang Light Engineering Theme | `COMPLETED` | `2026-12-14` | `ecffe1d` |
+| **Gate 1C-3 (Gate 1 Final)** | Xác thực `setValueMethod='setLed'`, `alarmType` Raise/Clear khớp 100%, bằng chứng `coreiot_rpc=DONE` & `local_web=DONE`, chốt **Gate 1 = COMPLETED** | `COMPLETED` | `2026-12-14` | `HEAD (Gate 1 final commit; backfill hash ở Gate 2)` |
 | **Gate 2** | Xác thực phần cứng (`firmware/test_hardware`) & triển khai firmware chính thức (`firmware/yolouno_node`, DHT20, Wi-Fi 2.4GHz, USB Serial) | `PENDING` | `-` | `-` |
 | **Gate 3** | Thu thập 300–500 mẫu DHT20 thật, huấn luyện & lưu `RandomForestClassifier` (`ai/models/*.joblib`), tích hợp CoreIOT `T11` (Device Profile, Dashboard/RuleChain JSON) | `PENDING` | `-` | `-` |
 | **Gate 4** | Đo đạc thực nghiệm lặp lại (Mean/Min/Max), sinh biểu đồ (`docs/charts/`), hoàn thiện `README.md` và xuất báo cáo 6 chương PDF chuẩn mẫu | `PENDING` | `-` | `-` |
@@ -132,5 +145,7 @@
 - `firmware/yolouno_node/src/.gitkeep` — Thư mục giữ chỗ firmware chính thức (Gate 2)
 - `ai/data/.gitkeep` — Thư mục giữ chỗ tập dữ liệu huấn luyện DHT20 (Gate 3)
 - `ai/models/.gitkeep` — Thư mục lưu model AI (`*.joblib` được theo dõi Git)
-- `coreiot/.gitkeep` — Thư mục lưu file export JSON Dashboard & RuleChain CoreIOT *(2 file `workspace_dashboard.json` & `workspace_anomaly_rulechain.json` đang giữ untracked cục bộ chờ sửa lỗi trên CoreIOT rồi re-export)*
+- `coreiot/.gitkeep` — Thư mục lưu file export JSON Dashboard & RuleChain CoreIOT
+- `coreiot/workspace_dashboard.json` — Export JSON Dashboard giám sát & điều khiển RPC (`setLed`/`getValue`) trên CoreIOT (`T11`)
+- `coreiot/workspace_anomaly_rulechain.json` — Export JSON RuleChain tạo/tự động clear Alarm `'Workspace Anomaly Alert'` trên CoreIOT (`T11`)
 - `docs/charts/.gitkeep` — Thư mục lưu biểu đồ đo đạc Chương 4 báo cáo

@@ -9,7 +9,7 @@
 #include "config.h"
 
 // ============================================================================
-// Centralized Hardware Pin Configuration (Adjustable in 1 line after Gate 2B)
+// Centralized Hardware Pin Configuration (Yolo:UNO ESP32-S3)
 // ============================================================================
 constexpr uint8_t I2C_SDA_PIN = 11;
 constexpr uint8_t I2C_SCL_PIN = 12;

@@ -1,6 +1,6 @@
 """SQLite WAL storage layer for the Smart Workspace PC Gateway.
 
-Strictly follows the locked table schemas in PROJECT_SPEC.md:
+Managed tables:
 - telemetry
 - events
 - command_queue

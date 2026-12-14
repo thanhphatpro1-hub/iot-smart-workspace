@@ -1,6 +1,6 @@
 """Local Streamlit Web Application for Workspace Microclimate Monitor.
 
-Anti-COM-conflict guarantee (PROJECT_SPEC.md):
+Anti-COM-conflict architecture:
 - NEVER opens USB Serial or CoreIOT MQTT.
 - Communicates solely via gateway/data/iot_local.db (SQLite WAL) using gateway/db.py.
 """

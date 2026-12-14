@@ -411,7 +411,7 @@ def build_report(
     p_cls = find_paragraph(doc, lambda p: "Class:" in p.text and "Group:" in p.text)
     p_cls.text = f"Class: {meta['class_code']}     –     Group: {group_display}"
 
-    # Cover Student Table (SOLO -> 1 row)
+    # Cover Student Table (1 row)
     t_cover = find_table(doc, lambda t: len(t.columns) == 4 and t.rows[0].cells[1].text.strip() == "Full name")
     resize_template_table_rows(t_cover, 1)
     for ci, val in enumerate(["1", meta["student_name"], meta["student_id"], meta["student_email"]]):
@@ -438,11 +438,11 @@ def build_report(
     for ri, val in enumerate(sub_vals, start=1):
         set_cell_text(t_sub.rows[ri].cells[1], val, font_size=10.5)
 
-    # Task Assignment Table (SOLO -> 1 row, 100%)
+    # Task Assignment Table (1 row, 100%)
     t_task = find_table(doc, lambda t: len(t.columns) == 5 and t.rows[0].cells[3].text.strip() == "Assigned tasks")
     resize_template_table_rows(t_task, 1)
     task_desc = (
-        "SOLO end-to-end implementation: Yolo:UNO (ESP32-S3) + DHT20 firmware & on-device "
+        "End-to-end system implementation: Yolo:UNO (ESP32-S3) + DHT20 firmware & on-device "
         "Web Server (T07); dual-process PC Gateway with SQLite WAL & MQTT sync (T08, T15); "
         "RandomForest anomaly detection pipeline (T09); Streamlit local dashboard & event "
         "recording (T10, N06); CoreIOT Device Profile, Dashboard, RuleChain & Notifications "
@@ -658,7 +658,7 @@ def build_report(
         "This project focuses on single-workspace microclimate monitoring (temperature and relative "
         "humidity) with visual LED actuation representing an alert indicator or relay load. All "
         "communication schemas (USB Serial JSON, ThingsBoard Gateway MQTT topics, and SQLite WAL tables) "
-        "are strictly locked in PROJECT_SPEC.md to guarantee cross-module consistency. Out-of-scope "
+        "are strictly specified and validated across all modules to maintain cross-layer consistency. Out-of-scope "
         "elements include multi-node mesh protocols (BLE, ESP-NOW, Modbus RS485), TinyML on-MCU "
         "inference, OTA firmware updates (T14), and high-voltage HVAC relay switching. Current limitations "
         "include dependence on a host PC for Gateway/AI execution and a 2.4GHz Wi-Fi hotspot for the "
@@ -719,7 +719,7 @@ def build_report(
         "[3]. Environmental sensing is performed by an ASAIR DHT20 digital temperature and humidity sensor "
         "[4] connected via a 4-pin Grove I2C interface at fixed address 0x38 (SDA = GPIO11, SCL = GPIO12, "
         "3.3 V supply), offering ±0.5 °C temperature accuracy and ±3% RH humidity accuracy. Two onboard "
-        "actuators—single LED D13 (GPIO48) and RGB NeoPixel (GPIO45)—are driven synchronously whenever "
+        "actuators (single LED D13 on GPIO48 and RGB NeoPixel on GPIO45) are driven synchronously whenever "
         "setLed commands arrive from local or cloud interfaces.",
     )
     remove_paragraph(p_231)
@@ -745,15 +745,15 @@ def build_report(
     p_233 = find_paragraph(doc, lambda p: p.text.strip() == "[Content]" and p._p.getprevious().text.strip().startswith("2.3.3."))
     add_body_p_before(
         p_233,
-        "On Windows hosts, opening a single COM port from two Python processes—or re-opening Serial on "
-        "every Streamlit script rerun—causes immediate PermissionError crashes. To eliminate COM port "
+        "On Windows hosts, opening a single COM port from two Python processes, or re-opening Serial on "
+        "every Streamlit script rerun, causes immediate PermissionError crashes. To eliminate COM port "
         "contention structurally, the PC Gateway splits into two independent Python processes coordinated "
         "through a shared SQLite database (gateway/data/iot_local.db) configured with PRAGMA "
         "journal_mode=WAL, synchronous=NORMAL, and busy_timeout=5000. Process 1 (gateway_service.py) holds "
         "exclusive ownership of USB Serial (with MOCK_MODE=true/false support), executes AI inference, "
         "maintains CoreIOT MQTT QoS 1 publishing, records telemetry and cooldown-guarded events, and polls "
-        "command_queue in 50 ms slices. Process 2 (web_app.py) strictly accesses SQLite—never importing "
-        "pyserial or paho-mqtt—to render charts and enqueue local_web commands. Full DDL tables appear in "
+        "command_queue in 50 ms slices. Process 2 (web_app.py) strictly accesses SQLite (never importing "
+        "pyserial or paho-mqtt) to render charts and enqueue local_web commands. Full DDL tables appear in "
         "Appendix B.",
     )
     remove_paragraph(p_233)
@@ -869,7 +869,7 @@ def build_report(
                 "Self-Developed PC Gateway, AI & Benchmark Suite",
                 "gateway/db.py (SQLite WAL layer), gateway/gateway_service.py (exclusive Serial/Mock + MQTT/RPC + cooldown events), "
                 "gateway/ai_engine.py (RandomForest plugin + rule fallback), gateway/web_app.py (Light Engineering Streamlit UI + CSV export), "
-                "ai/collect_data.py, ai/train_model.py, gateway/benchmark.py, test_gate1.py, test_gate3_pipeline.py, and 7 Windows .bat launchers.",
+                "ai/collect_data.py, ai/train_model.py, gateway/benchmark.py, gateway/test_gateway.py, ai/test_ai_pipeline.py, and 7 Windows .bat launchers.",
                 "Implements COM-safe dual-process PC Gateway (T08, T10, T15, N06), edge ML workflow (T09), and reproducible Chapter 4 measurements.",
             ],
             [
@@ -917,7 +917,7 @@ def build_report(
     else:
         add_pending_box_before(
             p_32_h,
-            "[PENDING_GATE_2B: Insert actual photo of Yolo:UNO + DHT20 hardware setup at docs/screenshots/hardware_setup.png]",
+            "[PENDING_HARDWARE_PHOTO: Insert actual photo of Yolo:UNO + DHT20 hardware setup at docs/screenshots/hardware_setup.png]",
         )
 
     # 3.2.1 Node Firmware
@@ -982,7 +982,7 @@ def build_report(
     else:
         add_pending_box_before(
             p_322,
-            "[PENDING_GATE_2B: Insert screenshot of T07 on-device Web UI at docs/screenshots/t07_webserver.png]",
+            "[PENDING_T07_SCREENSHOT: Insert screenshot of T07 on-device Web UI at docs/screenshots/t07_webserver.png]",
         )
     remove_paragraph(p_322)
 
@@ -1007,14 +1007,14 @@ def build_report(
         "telemetry synchronization.",
     )
     gw_excerpt = extract_code_lines(ROOT_DIR / "gateway" / "gateway_service.py", 536, 560)
-    add_code_block_before(p_34, "# gateway/gateway_service.py (lines 536-560 — RPC dispatcher)\n" + gw_excerpt)
+    add_code_block_before(p_34, "# gateway/gateway_service.py (lines 536-560, RPC dispatcher)\n" + gw_excerpt)
     add_body_p_before(
         p_34,
         "Process 2 (gateway/web_app.py) renders a three-tier Light Engineering Streamlit dashboard "
         "configured via .streamlit/config.toml (primaryColor=#0F4C81, toolbarMode=minimal) that displays "
         "five KPI cards, stacked Temperature/Humidity trend charts, Turn LED ON/OFF buttons with live "
         "command-queue latency tracking, and the filterable Anomaly & Event Log. Automated unit tests "
-        "(gateway/test_gate1.py, 6/6 PASS) verify WAL concurrency across concurrent reader/writer threads, "
+        "(gateway/test_gateway.py, 6/6 PASS) verify WAL concurrency across concurrent reader/writer threads, "
         "all seven JSON contracts, and AST-level confirmation that web_app.py never imports pyserial or paho.",
     )
     webapp_img = SCREENSHOTS_DIR / "local_webapp_real.png"
@@ -1023,7 +1023,7 @@ def build_report(
     else:
         add_pending_box_before(
             p_34,
-            "[PENDING_GATE_2B: Insert screenshot of Local Streamlit Web App running with real hardware at docs/screenshots/local_webapp_real.png]",
+            "[PENDING_LOCAL_WEBAPP_SCREENSHOT: Insert screenshot of Local Streamlit Web App running with real hardware at docs/screenshots/local_webapp_real.png]",
         )
     remove_paragraph(p_34)
 
@@ -1080,7 +1080,7 @@ def build_report(
     else:
         add_pending_box_before(
             p_352,
-            "[PENDING_GATE_3B: Real AI training metrics (Accuracy, Precision/Recall/F1, 1000-trial inference "
+            "[PENDING_REAL_AI_METRICS: Real AI training metrics (Accuracy, Precision/Recall/F1, 1000-trial inference "
             "latency) and 300 DPI charts (ai_confusion_matrix.png, ai_feature_importance.png, "
             "ai_dataset_distribution.png) will populate automatically once ai/train_model.py runs on real DHT20 data.]",
         )
@@ -1090,11 +1090,11 @@ def build_report(
     add_body_p_before(
         p_353,
         "The trained classifier is serialized directly via joblib.dump() to ai/models/anomaly_rf.joblib "
-        "(tracked in Git via !ai/models/*.joblib for Laptop portability). At startup, gateway/ai_engine.py "
+        "(tracked in Git via !ai/models/*.joblib for workstation portability). At startup, gateway/ai_engine.py "
         "automatically detects the joblib artifact, switches engine_mode from 'fallback_rule' to 'rf_model', "
         "computes online delta_temp and delta_hum from consecutive readings, and passes a 4-column "
         "pandas.DataFrame matching feature_names_in_ to obtain both the predicted class and max class "
-        "probability. End-to-end dry-run testing (ai/test_gate3_pipeline.py, 6/6 PASS) confirmed automatic "
+        "probability. End-to-end dry-run testing (ai/test_ai_pipeline.py, 6/6 PASS) confirmed automatic "
         "rf_model loading and warning-free predictions across all three classes.",
     )
     remove_paragraph(p_353)
@@ -1122,7 +1122,7 @@ def build_report(
     else:
         add_pending_box_before(
             p_361,
-            "[PENDING_GATE_2B: Insert screenshot of CoreIOT Dashboard with real hardware telemetry at docs/screenshots/coreiot_dashboard_real.png]",
+            "[PENDING_COREIOT_DASHBOARD_SCREENSHOT: Insert screenshot of CoreIOT Dashboard with real hardware telemetry at docs/screenshots/coreiot_dashboard_real.png]",
         )
     remove_paragraph(p_361)
 
@@ -1156,7 +1156,7 @@ def build_report(
     else:
         add_pending_box_before(
             p_362,
-            "[PENDING_GATE_2B: Insert screenshot of CoreIOT RuleChain & Notification Center alert at docs/screenshots/coreiot_rulechain.png]",
+            "[PENDING_COREIOT_RULECHAIN_SCREENSHOT: Insert screenshot of CoreIOT RuleChain & Notification Center alert at docs/screenshots/coreiot_rulechain.png]",
         )
     remove_paragraph(p_362)
 
@@ -1231,12 +1231,12 @@ def build_report(
         ]
     else:
         t41_rows = [
-            ["1", "End-to-End Telemetry Latency (ms)", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "< 500 ms"],
-            ["2", "CoreIOT Remote Control (RPC) Latency (ms)", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "< 500 ms"],
-            ["3", "Local Web App Control Latency (ms)", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "< 100 ms"],
-            ["4", "Serial Sequence Packet Loss Rate (%)", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "< 1.0 %"],
-            ["5", "AI Model Test Accuracy (%)", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "> 90.0 %"],
-            ["6", "AI Single-Sample Inference Latency (ms)", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "[PENDING_GATE_3B]", "< 50 ms"],
+            ["1", "End-to-End Telemetry Latency (ms)", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "< 500 ms"],
+            ["2", "CoreIOT Remote Control (RPC) Latency (ms)", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "< 500 ms"],
+            ["3", "Local Web App Control Latency (ms)", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "< 100 ms"],
+            ["4", "Serial Sequence Packet Loss Rate (%)", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "< 1.0 %"],
+            ["5", "AI Model Test Accuracy (%)", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "> 90.0 %"],
+            ["6", "AI Single-Sample Inference Latency (ms)", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "[PENDING_BENCHMARK_DATA]", "< 50 ms"],
         ]
 
     resize_template_table_rows(t_41, len(t41_rows))
@@ -1266,7 +1266,7 @@ def build_report(
     else:
         add_pending_box_before(
             p_42_fig,
-            "[PENDING_GATE_3B: Real hardware measurement plots (bench_telemetry_latency.png, "
+            "[PENDING_BENCHMARK_CHARTS: Real hardware measurement plots (bench_telemetry_latency.png, "
             "bench_control_latency.png, bench_microclimate_timeseries.png) will auto-embed here "
             "after running gateway/benchmark.py on real DHT20 sessions.]",
         )
@@ -1285,7 +1285,7 @@ def build_report(
     else:
         add_pending_box_before(
             p_43,
-            "[PENDING_GATE_3B: Insert quantitative comparison of measured real-hardware Mean/Min/Max "
+            "[PENDING_BENCHMARK_EVALUATION: Insert quantitative comparison of measured real-hardware Mean/Min/Max "
             "values against Section 1.3 objectives once benchmark_summary.json is generated.]",
         )
     add_body_p_before(
@@ -1295,7 +1295,7 @@ def build_report(
     )
     for lead, desc in [
         ("COM Port Contention Prevention: ", "Running Streamlit alongside a Serial listener risks port-locking crashes on Windows. Isolating Serial I/O exclusively inside gateway_service.py and bridging web_app.py via SQLite WAL (PRAGMA journal_mode=WAL, busy_timeout=5000) achieved zero database-lock errors under multi-threaded read/write stress testing."),
-        ("CoreIOT v4.3.1.9 Switch Control RPC Method Mismatch: ", "Initial live testing showed CoreIOT Switch Control transmitting method='setValue' instead of the locked contract method='setLed', leaving coreiot_rpc commands unexecuted. Auditing workspace_dashboard.json located config.settings.setValueMethod='setValue'; updating it to 'setLed' and adding read-only getLed/getValue support resolved bidirectional RPC immediately (5/5 coreiot_rpc commands verified DONE during Gate 1 live validation)."),
+        ("CoreIOT v4.3.1.9 Switch Control RPC Method Mismatch: ", "Initial live testing showed CoreIOT Switch Control transmitting method='setValue' instead of the expected contract method='setLed', leaving coreiot_rpc commands unexecuted. Auditing workspace_dashboard.json located config.settings.setValueMethod='setValue'; updating it to 'setLed' and adding read-only getLed/getValue support resolved bidirectional RPC immediately (5/5 coreiot_rpc commands verified DONE during live cloud validation)."),
         ("CoreIOT RuleChain Alarm Auto-Clear Mismatch: ", "Live alarm testing revealed active alarms remaining 'Active Unacknowledged' after telemetry returned to Normal. Inspecting workspace_anomaly_rulechain.json showed Raise Workspace Alarm using alarmType='Workspace Anomaly Alert' while Clear Workspace Alarm retained the default 'General Alarm'. Aligning both nodes to 'Workspace Anomaly Alert' restored automatic alarm clearing."),
     ]:
         add_bullet_before(p_43, lead, desc)
@@ -1313,7 +1313,7 @@ def build_report(
         "CoreIOT cloud dashboards, RuleChain logic, and alert notifications. Table 5.1 summarizes the "
         "status of each feature.",
     )
-    hw_status = "Verified (Real Hardware)" if (bench_data is not None and ai_metrics is not None) else "Implemented & Compiled ([PENDING_GATE_2B_3B: Hardware Run])"
+    hw_status = "Verified (Real Hardware)" if (bench_data is not None and ai_metrics is not None) else "Implemented & Compiled ([PENDING_HARDWARE_RUN])"
     add_styled_table_before(
         doc,
         p_51,
@@ -1322,7 +1322,7 @@ def build_report(
         [
             ["F01", "DHT20 I2C sensing, 2 s pure JSON Serial TX & LED ACK", hw_status],
             ["F02", "On-device 2.4GHz Wi-Fi HTTP Web Server (T07)", hw_status],
-            ["F03", "Dual-process PC Gateway, SQLite WAL & CoreIOT MQTT/RPC (T08, T15)", "Verified Live (Gate 1B/1C-3) + Automated 6/6 PASS"],
+            ["F03", "Dual-process PC Gateway, SQLite WAL & CoreIOT MQTT/RPC (T08, T15)", "Verified Live + Automated 6/6 PASS"],
             ["F04", "4-feature RandomForestClassifier pipeline & AIEngine plugin (T09)", "Verified Dry-Run 6/6 PASS" if ai_metrics is None else f"Verified Real Model ({ai_metrics['metrics']['accuracy_pct']:.1f}% Acc)"],
             ["F05", "Streamlit Light Engineering UI, Event Log & CSV Export (T10, N06)", "Verified Live + AppTest & Headless PASS"],
             ["F06", "CoreIOT Device Profile, Dashboard, RuleChain Auto-Clear & Alerts (T11-T13)", "Verified Live + Exported JSON Audited PASS"],
@@ -1365,11 +1365,8 @@ def build_report(
 
     tree_text = (
         "iot-smart-workspace/\n"
-        "├── PROJECT_SPEC.md                      # Single Source of Truth (locked architecture & schemas)\n"
-        "├── PROJECT_STATE.md                     # Living tracker of environment, hardware & Gate progress\n"
-        "├── AG_WORKFLOW.md                       # Internal agent discipline and workflow rules\n"
         "├── requirements.txt                     # Pinned Python dependencies (50 packages)\n"
-        "├── .gitignore                           # Ignores secrets, DBs, .venv, .pio, docs/reference|output|guides\n"
+        "├── .gitignore                           # Ignores secrets, local DBs, .venv, .pio, local drafts\n"
         "├── .env.example                         # Environment template (.env gitignored)\n"
         "├── .streamlit/config.toml               # Light Engineering Streamlit theme\n"
         "├── README.md                            # Project documentation (synced with Chapter 6)\n"
@@ -1379,8 +1376,8 @@ def build_report(
         "├── firmware/\n"
         "│   ├── test_hardware/                   # I2C scanner (0x38) + GPIO48/45 LED test\n"
         "│   └── yolouno_node/                    # Production firmware: DHT20 + Serial JSON + T07 Web\n"
-        "├── gateway/                             # db.py, ai_engine.py, gateway_service.py, web_app.py, benchmark.py, test_gate1.py\n"
-        "├── ai/                                  # collect_data.py, train_model.py, test_gate3_pipeline.py, data/, models/\n"
+        "├── gateway/                             # db.py, ai_engine.py, gateway_service.py, web_app.py, benchmark.py, test_gateway.py\n"
+        "├── ai/                                  # collect_data.py, train_model.py, test_ai_pipeline.py, data/, models/\n"
         "├── coreiot/                             # workspace_dashboard.json & workspace_anomaly_rulechain.json\n"
         "└── docs/                                # generate_diagrams.py, build_report.py, report_metadata.json, diagrams/, charts/"
     )
@@ -1471,7 +1468,7 @@ def build_report(
         '[2]  Thermal Environmental Conditions for Human Occupancy, ANSI/ASHRAE Standard 55-2023, ASHRAE, 2023.',
         '[3]  Espressif Systems, "ESP32-S3 Series Datasheet," Espressif Systems, 2024. [Online]. Available: https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf (accessed: 14/12/2026).',
         '[4]  Guangzhou Aosong Electronics Co., Ltd., "DHT20 Digital Temperature and Humidity Sensor Datasheet," ASAIR. [Online]. Available: http://www.aosong.com/ (accessed: 14/12/2026).',
-        '[5]  ThingsBoard, "Gateway API Overview," ThingsBoard Documentation. [Online]. Available: https://thingsboard.io/docs/pe/reference/gateway-api/overview/ (accessed: 14/12/2026).',
+        '[5]  ThingsBoard, "MQTT Gateway API Reference," ThingsBoard Documentation. [Online]. Available: https://thingsboard.io/docs/reference/gateway-mqtt-api/ (accessed: 14/12/2026).',
         '[6]  L. Breiman, "Random Forests," Machine Learning, vol. 45, no. 1, pp. 5–32, Oct. 2001.',
         '[7]  F. Pedregosa et al., "Scikit-learn: Machine Learning in Python," Journal of Machine Learning Research, vol. 12, pp. 2825–2830, Oct. 2011.',
     ]
@@ -1549,8 +1546,8 @@ def build_report(
     )
     remove_paragraph(p_app_content)
 
-    # Smart output filename: include _Draft_Gate4A while any [PENDING_...] marker remains;
-    # switch automatically to [ClassCode]_[GroupCode]_IoTReport.docx once Gate 4B data is complete.
+    # Smart output filename: append _Draft while any [PENDING_...] marker remains;
+    # switch automatically to [ClassCode]_[GroupCode]_IoTReport.docx once all real evidence is populated.
     all_doc_chunks = [p.text for p in doc.paragraphs]
     for tbl in doc.tables:
         for row in tbl.rows:
@@ -1562,19 +1559,19 @@ def build_report(
         cc = str(meta.get("class_code", "[ClassCode]")).strip()
         gc = str(meta.get("group_code", "[GroupCode]")).strip()
         if "[" in cc or "[" in gc:
-            output_path = DEFAULT_OUT_DIR / "IoTReport_Draft_Gate4A.docx"
+            output_path = DEFAULT_OUT_DIR / "IoTReport_Draft.docx"
         elif has_pending:
-            output_path = DEFAULT_OUT_DIR / f"{cc}_{gc}_IoTReport_Draft_Gate4A.docx"
+            output_path = DEFAULT_OUT_DIR / f"{cc}_{gc}_IoTReport_Draft.docx"
         else:
             output_path = DEFAULT_OUT_DIR / f"{cc}_{gc}_IoTReport.docx"
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(output_path))
 
-    # Remove stale legacy draft filename when real class/group draft is generated
-    legacy_draft = DEFAULT_OUT_DIR / "IoTReport_Draft_Gate4A.docx"
-    if output_path != legacy_draft and legacy_draft.is_file():
-        legacy_draft.unlink()
+    # Remove stale legacy draft files so docs/output/ stays tidy
+    for stale in DEFAULT_OUT_DIR.glob("*_Draft_*.docx"):
+        if stale != output_path and stale.is_file():
+            stale.unlink()
 
     return output_path
 

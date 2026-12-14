@@ -1,6 +1,6 @@
 """PC Gateway service (T08, T09, T15) with exclusive Serial/Mock I/O, CoreIOT MQTT, and SQLite WAL.
 
-Two-process anti-COM-conflict architecture (PROJECT_SPEC.md):
+Two-process anti-COM-conflict architecture:
 - gateway/gateway_service.py exclusively owns USB Serial (or Mock) and CoreIOT MQTT.
 - gateway/web_app.py communicates solely via gateway/data/iot_local.db (SQLite WAL).
 """
@@ -37,7 +37,7 @@ from gateway.db import (
     resolve_db_path,
 )
 
-# Locked MQTT Topics (PROJECT_SPEC.md)
+# ThingsBoard / CoreIOT Gateway MQTT Topics
 TOPIC_CONNECT = "v1/gateway/connect"
 TOPIC_TELEMETRY = "v1/gateway/telemetry"
 TOPIC_RPC = "v1/gateway/rpc"
@@ -70,7 +70,7 @@ def now_ms() -> int:
 
 
 # ---------------------------------------------------------------------------
-# Locked JSON Contract Builders & Parsers (PROJECT_SPEC.md Section 7)
+# Serial & MQTT JSON Protocol Builders and Parsers
 # ---------------------------------------------------------------------------
 
 def build_serial_tx_command(cmd: str, value: int, req_id: int) -> dict[str, Any]:
@@ -259,7 +259,7 @@ def build_mqtt_rpc_get_led_response(
 
 
 # ---------------------------------------------------------------------------
-# Transports: Scientific Mock Generator (Gate 1) & Real USB Serial (Gate 2)
+# Transports: Deterministic Mock Generator & Real USB Serial
 # ---------------------------------------------------------------------------
 
 class MockNodeTransport:

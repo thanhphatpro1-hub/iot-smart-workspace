@@ -1,6 +1,6 @@
-"""Automated verification suite for Gate 1A.
+"""Automated verification suite for the PC Gateway, SQLite WAL, and RPC handlers.
 
-Uses an isolated temporary SQLite database (gateway/data/test_gate1.db)
+Uses an isolated temporary SQLite database (gateway/data/test_gateway.db)
 and cleans it up automatically after execution.
 """
 
@@ -45,7 +45,7 @@ from gateway.gateway_service import (
     parse_serial_rx_line,
 )
 
-TEST_DB_PATH = ROOT_DIR / "gateway" / "data" / "test_gate1.db"
+TEST_DB_PATH = ROOT_DIR / "gateway" / "data" / "test_gateway.db"
 
 
 def cleanup_test_db() -> None:
@@ -117,7 +117,7 @@ def test_1_sqlite_wal_and_schema() -> str:
             f"Schema mismatch in '{table}': expected {expected_cols}, got {actual_cols}"
         )
 
-    return "journal_mode=wal; 3/3 tables (telemetry, events, command_queue) match PROJECT_SPEC 100%"
+    return "journal_mode=wal; 3/3 tables (telemetry, events, command_queue) match expected schema 100%"
 
 
 def test_2_json_contracts() -> str:

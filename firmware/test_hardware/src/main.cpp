@@ -2,7 +2,7 @@
 #include <Wire.h>
 #include <Adafruit_NeoPixel.h>
 
-// Default Yolo:UNO (ESP32-S3) hardware pins from PROJECT_SPEC.md
+// Default Yolo:UNO (ESP32-S3) hardware pin assignments
 constexpr uint8_t I2C_SDA_PIN = 11;
 constexpr uint8_t I2C_SCL_PIN = 12;
 constexpr uint8_t DHT20_I2C_ADDR = 0x38;

@@ -1,12 +1,12 @@
 """AI inference engine (T09) with plugin RandomForest model and rule fallback.
 
-Features (exact order locked in PROJECT_SPEC.md):
+Features (fixed column order):
     1. temperature
     2. humidity
     3. delta_temp
     4. delta_hum
 
-Classes (exact labels locked in PROJECT_SPEC.md):
+Classes (fixed output labels):
     - Normal
     - Warning
     - Anomaly
@@ -112,7 +112,7 @@ class AIEngine:
         delta_temp: float,
         delta_hum: float,
     ) -> tuple[str, float]:
-        """Deterministic rule-based classification before Gate 3 real training data."""
+        """Deterministic rule-based classification used when no trained joblib model is present."""
         temp_over_alert = temperature >= self.temp_alert_threshold
         hum_over_alert = humidity >= self.hum_alert_threshold
         rapid_hot_spike = delta_temp >= 6.0 and temperature >= self.temp_warn_threshold

@@ -660,7 +660,7 @@ def generate_fig3_1(out_path: Path) -> None:
     ax.text(
         10.5,
         0.55,
-        "Pin assignments match PROJECT_SPEC.md (verified via firmware/test_hardware before flashing production firmware).",
+        "Default Yolo:UNO pinout (verified via firmware/test_hardware before flashing production firmware).",
         ha="center",
         va="center",
         fontsize=8.0,

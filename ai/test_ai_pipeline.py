@@ -1,4 +1,4 @@
-"""End-to-end dry-run verification suite for Gate 3A (AI + Benchmark pipeline).
+"""End-to-end dry-run verification suite for the AI and benchmark pipeline.
 
 Data Integrity Guarantee:
 - Runs 100% inside tempfile.TemporaryDirectory().
@@ -118,7 +118,7 @@ def main() -> int:
     passed = 0
     failed = 0
 
-    with tempfile.TemporaryDirectory(prefix="gate3a_dryrun_") as tmp_dir_str:
+    with tempfile.TemporaryDirectory(prefix="ai_pipeline_dryrun_") as tmp_dir_str:
         tmp_dir = Path(tmp_dir_str)
         tmp_db = tmp_dir / "iot_dryrun.db"
         tmp_csv = tmp_dir / "dataset_dryrun.csv"
@@ -134,7 +134,7 @@ def main() -> int:
                 ROOT_DIR / "ai" / "__init__.py",
                 ROOT_DIR / "ai" / "collect_data.py",
                 ROOT_DIR / "ai" / "train_model.py",
-                ROOT_DIR / "ai" / "test_gate3_pipeline.py",
+                ROOT_DIR / "ai" / "test_ai_pipeline.py",
                 ROOT_DIR / "gateway" / "benchmark.py",
             ]
             for fpath in targets:

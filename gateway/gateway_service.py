@@ -433,9 +433,11 @@ class GatewayService:
         db_path: str | Path,
         offline_test: int | None = None,
         sample_interval: float | None = None,
+        max_samples: int = 0,
     ) -> None:
         self.db_path = resolve_db_path(db_path)
         self.offline_test = offline_test
+        self.max_samples = max(0, int(max_samples))
 
         self.coreiot_host = os.getenv("COREIOT_HOST", "app.coreiot.io")
         self.coreiot_port = int(os.getenv("COREIOT_PORT", "1883"))
@@ -470,6 +472,10 @@ class GatewayService:
 
         self._mqtt_client: mqtt.Client | None = None
         self._mqtt_connected = threading.Event()
+        self._connect_msg_info: mqtt.MQTTMessageInfo | None = None
+        self._mqtt_connect_rc: int | None = None
+        self._mqtt_published_count: int = 0
+        self._label_counts: dict[str, int] = {"Normal": 0, "Warning": 0, "Anomaly": 0}
         self._local_req_counter: int = 100
         self._last_telemetry_snapshot: dict[str, Any] | None = None
 
@@ -487,19 +493,27 @@ class GatewayService:
         reason_code: Any,
         properties: Any = None,
     ) -> None:
-        if reason_code == 0 or getattr(reason_code, "value", None) == 0:
-            self._mqtt_connected.set()
+        rc_val = int(getattr(reason_code, "value", reason_code))
+        self._mqtt_connect_rc = rc_val
+        if rc_val == 0:
             log(
                 "INFO",
-                f"Connected to CoreIOT MQTT broker {self.coreiot_host}:{self.coreiot_port}",
+                f"Connected to CoreIOT MQTT broker {self.coreiot_host}:{self.coreiot_port} "
+                f"(rc={rc_val}, reason={reason_code})",
             )
             connect_payload = build_mqtt_connect_payload(self.child_device)
-            client.publish(TOPIC_CONNECT, json.dumps(connect_payload), qos=1)
+            self._connect_msg_info = client.publish(
+                TOPIC_CONNECT, json.dumps(connect_payload), qos=1
+            )
             log("INFO", f"Published {TOPIC_CONNECT}: {json.dumps(connect_payload)}")
-            client.subscribe(TOPIC_RPC, qos=1)
-            log("INFO", f"Subscribed to {TOPIC_RPC}")
+            sub_res, _ = client.subscribe(TOPIC_RPC, qos=1)
+            log("INFO", f"Subscribed to {TOPIC_RPC} (rc={sub_res})")
+            self._mqtt_connected.set()
         else:
-            log("ERROR", f"CoreIOT MQTT connection failed (reason_code={reason_code})")
+            log(
+                "ERROR",
+                f"CoreIOT MQTT connection failed (rc={rc_val}, reason={reason_code})",
+            )
 
     def _on_mqtt_disconnect(
         self,
@@ -572,18 +586,46 @@ class GatewayService:
             client.loop_start()
         except Exception as exc:
             log("ERROR", f"Failed to start CoreIOT MQTT loop: {exc}")
+            return
+
+        log("INFO", f"Waiting for CoreIOT MQTT on_connect ({self.coreiot_host}:{self.coreiot_port})...")
+        if self._mqtt_connected.wait(timeout=15.0):
+            if self._connect_msg_info is not None:
+                try:
+                    self._connect_msg_info.wait_for_publish(timeout=5.0)
+                    log("INFO", f"Confirmed QoS 1 PUBACK for {TOPIC_CONNECT}")
+                except Exception as exc:
+                    log("WARN", f"Timed out waiting for {TOPIC_CONNECT} PUBACK: {exc}")
+        else:
+            log(
+                "WARN",
+                f"CoreIOT MQTT connection not ready within 15s (last_rc={self._mqtt_connect_rc})",
+            )
 
     def _publish_telemetry_mqtt(self, payload: dict[str, Any]) -> bool:
         if self._mqtt_client is None or not self._mqtt_connected.is_set():
             return False
         info = self._mqtt_client.publish(TOPIC_TELEMETRY, json.dumps(payload), qos=1)
-        return info.rc == mqtt.MQTT_ERR_SUCCESS
+        if info.rc != mqtt.MQTT_ERR_SUCCESS:
+            return False
+        try:
+            info.wait_for_publish(timeout=5.0)
+            return bool(info.is_published())
+        except Exception as exc:
+            log("WARN", f"Telemetry MQTT PUBACK wait failed: {exc}")
+            return False
 
     def _publish_rpc_response_mqtt(self, payload: dict[str, Any]) -> bool:
         if self._mqtt_client is None or not self._mqtt_connected.is_set():
             return False
         info = self._mqtt_client.publish(TOPIC_RPC, json.dumps(payload), qos=1)
-        return info.rc == mqtt.MQTT_ERR_SUCCESS
+        if info.rc != mqtt.MQTT_ERR_SUCCESS:
+            return False
+        try:
+            info.wait_for_publish(timeout=5.0)
+            return bool(info.is_published())
+        except Exception:
+            return False
 
     # ---- Event Detection (N06 Backend) ----
 
@@ -735,6 +777,10 @@ class GatewayService:
             device_ip=device_ip,
         )
         mqtt_sent = self._publish_telemetry_mqtt(mqtt_payload)
+        if mqtt_sent:
+            self._mqtt_published_count += 1
+        if pred.label in self._label_counts:
+            self._label_counts[pred.label] += 1
 
         e2e_latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
 
@@ -770,7 +816,8 @@ class GatewayService:
 
         log(
             "DATA",
-            f"seq={seq} T={temperature:.2f}C H={humidity:.2f}% LED={led_state} "
+            f"seq={seq} ts={ts_epoch_ms} (digits={len(str(ts_epoch_ms))}) "
+            f"T={temperature:.2f}C H={humidity:.2f}% LED={led_state} "
             f"AI={pred.label}({pred.confidence:.2f}) mode={pred.engine_mode} "
             f"mqtt={'OK' if mqtt_sent else 'LOCAL'} e2e={e2e_latency_ms:.2f}ms",
         )
@@ -794,8 +841,23 @@ class GatewayService:
         )
         self._start_mqtt()
 
+        target_samples: int | None = None
+        if self.offline_test is not None:
+            target_samples = self.offline_test
+        elif self.max_samples > 0:
+            target_samples = self.max_samples
+
+        exit_code = 0
         iterations = 0
         try:
+            if self.offline_test is None and self.max_samples > 0 and not self._mqtt_connected.is_set():
+                log(
+                    "ERROR",
+                    f"Aborting --max-samples {self.max_samples} run: CoreIOT MQTT not connected "
+                    f"(rc={self._mqtt_connect_rc})",
+                )
+                return 1
+
             while True:
                 # Always service queued commands before ingesting next reading.
                 self.process_pending_commands()
@@ -805,12 +867,16 @@ class GatewayService:
                     if sample is not None:
                         self.handle_sample(sample)
                         iterations += 1
-                    if self.offline_test is not None and iterations >= self.offline_test:
+                    if target_samples is not None and iterations >= target_samples:
                         self.process_pending_commands()
+                        mode_tag = "Offline test" if self.offline_test is not None else "Live max-samples run"
                         log(
                             "INFO",
-                            f"Offline test completed cleanly ({iterations}/{self.offline_test} samples)",
+                            f"{mode_tag} completed cleanly ({iterations}/{target_samples} samples, "
+                            f"mqtt_ok={self._mqtt_published_count}, labels={self._label_counts})",
                         )
+                        if self.offline_test is None and self._mqtt_published_count < target_samples:
+                            exit_code = 1
                         break
                     self._sleep_with_command_polling(self.sample_interval)
                 else:
@@ -818,6 +884,16 @@ class GatewayService:
                     if sample is not None:
                         self.handle_sample(sample)
                         iterations += 1
+                        if target_samples is not None and iterations >= target_samples:
+                            self.process_pending_commands()
+                            log(
+                                "INFO",
+                                f"Live max-samples run completed cleanly ({iterations}/{target_samples} samples, "
+                                f"mqtt_ok={self._mqtt_published_count}, labels={self._label_counts})",
+                            )
+                            if self.offline_test is None and self._mqtt_published_count < target_samples:
+                                exit_code = 1
+                            break
                     else:
                         time.sleep(0.05)
         except KeyboardInterrupt:
@@ -825,13 +901,14 @@ class GatewayService:
         finally:
             self.shutdown()
 
-        return 0
+        return exit_code
 
     def shutdown(self) -> None:
         if self._mqtt_client is not None:
             try:
-                self._mqtt_client.loop_stop()
                 self._mqtt_client.disconnect()
+                time.sleep(0.1)
+                self._mqtt_client.loop_stop()
             except Exception:
                 pass
             self._mqtt_client = None
@@ -849,6 +926,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         metavar="N",
         help="Run N simulated iterations without MQTT connection, then exit cleanly (code 0).",
+    )
+    parser.add_argument(
+        "--max-samples",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Stop cleanly after publishing N telemetry samples in live mode (0 = run indefinitely).",
     )
     parser.add_argument(
         "--db-path",
@@ -873,6 +957,7 @@ def main(argv: list[str] | None = None) -> int:
         db_path=db_path,
         offline_test=args.offline_test,
         sample_interval=args.interval,
+        max_samples=args.max_samples,
     )
     return service.run()
 

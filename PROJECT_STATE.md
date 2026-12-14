@@ -1,12 +1,13 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-14` (Gate 1A Completed)
+> **Cập nhật lần cuối:** `2026-12-14` (Gate 1B Completed — Live CoreIOT MQTT Verified)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
 
 ## 1. Môi trường Phát triển Chính & Chế độ Dự phòng Laptop
 - **Máy phát triển chính:** `Desktop PC — D:\AntiGravity\iot-smart-workspace`
+- **GitHub Remote (`origin`):** `https://github.com/thanhphatpro1-hub/iot-smart-workspace.git` (nhánh `main`)
 - **Chế độ dự phòng Laptop:**
   - Đã khóa `requirements.txt` (`50` dòng package từ `.venv` Python `3.15.2`) ở Gate 1A để tái lập nhanh trên Laptop dự phòng.
   - Theo dõi `ai/models/*.joblib` trong Git (`!ai/models/*.joblib` đã khóa trong `.gitignore`).
@@ -39,6 +40,16 @@
   - `AppTest` với DB có dữ liệu thực + bấm `Turn LED ON`: **PASS** (`0` exceptions, `5` metrics, đẩy lệnh vào `command_queue` thành công).
   - Headless server (`streamlit run --server.headless true --server.port 8509`): **PASS** (`/_stcore/health` trả `HTTP 200 ok`, dừng sạch).
 
+### Kết quả Kiểm chứng Live CoreIOT MQTT Gate 1B (`.venv`)
+- Kiểm tra `.env` cục bộ (gitignored): `COREIOT_GATEWAY_TOKEN` ở trạng thái `CONFIGURED (length=20)` (che hoàn toàn nội dung).
+- Kiểm thử hồi quy `gateway/test_gate1.py` sau khi thêm `--max-samples N`: **5/5 PASSED, 0 FAILED**.
+- Chạy live `gateway/gateway_service.py --max-samples 12` tới `app.coreiot.io:1883` (`MOCK_MODE=true`):
+  - Kết nối MQTT thành công (`rc=0, reason=Success`).
+  - Publish `v1/gateway/connect` (`{"device": "YoloUNO-Node-01"}`) xác nhận QoS 1 `PUBACK`; subscribe `v1/gateway/rpc` (`rc=0`).
+  - Gửi thành công **12/12** gói `v1/gateway/telemetry` (`mqtt=OK`, QoS 1 `PUBACK`, `e2e` ~181.7–288.7ms, thoát sạch với `exit 0`).
+  - Trường `ts` đúng **13 chữ số** (`1797219756477`..`1797219782212`); phân bố `ai_label`: `Normal=8`, `Warning=2`, `Anomaly=2`.
+- Đối chiếu SQLite `gateway/data/iot_local.db` (`journal_mode=wal`): `telemetry=12` dòng, `events=2` dòng (`Warning=1`, `Anomaly=1`).
+
 ---
 
 ## 3. Trạng thái Thư mục `docs/reference/`
@@ -55,8 +66,8 @@
 | Gate | Mô tả mục tiêu | Trạng thái | Ngày cập nhật | Commit Hash |
 |---|---|---|---|---|
 | **Gate 0** | Pre-Flight, khảo sát môi trường, khởi tạo repo, khóa `PROJECT_SPEC`, `PROJECT_STATE`, `AG_WORKFLOW` & template bảo mật | `COMPLETED` | `2026-12-13` | `465bdfa` |
-| **Gate 1A** | Kiểm chứng Python 3.15.2 (`.venv`, `requirements.txt`), dựng PC Gateway (`db.py`, `ai_engine.py`, `gateway_service.py`, `web_app.py`), bộ test `test_gate1.py` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 1A commit; backfill hash ở Gate 1B)` |
-| **Gate 1B** | Kết nối thử nghiệm thực tế CoreIOT MQTT (`app.coreiot.io:1883`, token thật trong `.env`), xác thực telemetry & RPC 2 chiều ở chế độ `MOCK_MODE=true` | `PENDING` | `-` | `-` |
+| **Gate 1A** | Kiểm chứng Python 3.15.2 (`.venv`, `requirements.txt`), dựng PC Gateway (`db.py`, `ai_engine.py`, `gateway_service.py`, `web_app.py`), bộ test `test_gate1.py` | `COMPLETED` | `2026-12-14` | `e8e22ec` |
+| **Gate 1B** | Gắn GitHub remote `origin`, thêm `--max-samples N`, kiểm chứng Live CoreIOT MQTT (`app.coreiot.io:1883`, `T08`, `T15`) & đồng bộ nhánh `main` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 1B commit; backfill hash ở Gate 2)` |
 | **Gate 2** | Xác thực phần cứng (`firmware/test_hardware`) & triển khai firmware chính thức (`firmware/yolouno_node`, DHT20, Wi-Fi 2.4GHz, USB Serial) | `PENDING` | `-` | `-` |
 | **Gate 3** | Thu thập 300–500 mẫu DHT20 thật, huấn luyện & lưu `RandomForestClassifier` (`ai/models/*.joblib`), tích hợp CoreIOT `T11` (Device Profile, Dashboard/RuleChain JSON) | `PENDING` | `-` | `-` |
 | **Gate 4** | Đo đạc thực nghiệm lặp lại (Mean/Min/Max), sinh biểu đồ (`docs/charts/`), hoàn thiện `README.md` và xuất báo cáo 6 chương PDF chuẩn mẫu | `PENDING` | `-` | `-` |

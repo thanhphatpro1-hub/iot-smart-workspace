@@ -44,15 +44,13 @@ iot-smart-workspace/
 │   └── models/                          # Trained RandomForest models (*.joblib tracked in Git)
 ├── coreiot/
 │   ├── workspace_dashboard.json         # Exported CoreIOT Monitoring & RPC Control Dashboard (T11)
-│   └── workspace_anomaly_rulechain.json # Exported CoreIOT Anomaly Alarm & Auto-Clear RuleChain (T11)
+│   └── workspace_anomaly_rulechain.json # Exported CoreIOT Anomaly Alarm & Auto-Clear RuleChain (T12)
 └── docs/
     ├── generate_diagrams.py             # Generates 4 technical 300 DPI diagrams
     ├── build_report.py                  # Data-driven 6-chapter Word report generator from template
     ├── report_metadata.json             # Cover page, student info & demo video timestamp config
     ├── diagrams/                        # 4 architecture, decomposition, wiring & firmware flowchart PNGs
-    ├── charts/                          # Experimental AI & Ch.4 benchmark charts (300 DPI)
-    ├── output/                          # Generated local Word reports (gitignored)
-    └── reference/                       # Local course templates (gitignored)
+    └── charts/                          # Experimental AI & Ch.4 benchmark charts (300 DPI)
 ```
 
 ## Environment Requirements
@@ -81,7 +79,7 @@ iot-smart-workspace/
    Copy-Item .env.example .env
    ```
    Edit `.env` and set `COREIOT_GATEWAY_TOKEN` to your CoreIOT `Workspace-PC-Gateway` Access Token. Use `MOCK_MODE=true` for offline/cloud simulation or `MOCK_MODE=false` with the verified `SERIAL_PORT` when Yolo:UNO hardware is connected.
-3. **Import CoreIOT Cloud Artifacts (`T11`, CoreIOT / ThingsBoard `v4.3.1.9`):**
+3. **Import CoreIOT Cloud Artifacts (`T11`, `T12`, CoreIOT / ThingsBoard `v4.3.1.9`):**
    - **RuleChain (`coreiot/workspace_anomaly_rulechain.json`):** Open **Rule Chains** -> **Add rule chain (`+`)** -> **Import rule chain** -> select `coreiot/workspace_anomaly_rulechain.json` -> **Save**. Verify `Check Anomaly Threshold` triggers `Raise Workspace Alarm` (`Workspace Anomaly Alert`, `CRITICAL`) and `Clear Workspace Alarm` (`Workspace Anomaly Alert`).
    - **Device Profile:** Create a dedicated Device Profile (`Workspace-Sensor-Profile`) for `YoloUNO-Node-01`, set its **Default rule chain** to `Workspace Anomaly RuleChain`, and assign `YoloUNO-Node-01` to this profile.
    - **Dashboard (`coreiot/workspace_dashboard.json`):** Open **Dashboards** -> **Add dashboard (`+`)** -> **Import dashboard** -> select `coreiot/workspace_dashboard.json` -> open **Entity aliases** (`WorkspaceNode`) and bind it to your `YoloUNO-Node-01` device entity. The `LED Control` switch uses RPC methods `setLed` (write) and `getValue` (read-only state sync).

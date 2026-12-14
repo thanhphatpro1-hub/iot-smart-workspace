@@ -13,8 +13,10 @@ Key guarantees:
 from __future__ import annotations
 
 import argparse
+import ast
 import copy
 import json
+import textwrap
 from pathlib import Path
 from typing import Any
 
@@ -356,9 +358,48 @@ def load_optional_json(path: Path) -> dict[str, Any] | None:
     return None
 
 
-def extract_code_lines(file_path: Path, start_line: int, end_line: int) -> str:
+def extract_python_method(file_path: Path, method_name: str) -> tuple[int, int, str]:
+    """Locate a Python function/method by AST name and return (start_line, end_line, dedented_src)."""
+    src = file_path.read_text(encoding="utf-8")
+    lines = src.splitlines()
+    tree = ast.parse(src, filename=str(file_path))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == method_name:
+            start_ln = node.lineno
+            end_ln = node.end_lineno or start_ln
+            block = textwrap.dedent("\n".join(lines[start_ln - 1 : end_ln]))
+            return start_ln, end_ln, block
+    raise LookupError(f"Function '{method_name}' not found in {file_path}")
+
+
+def extract_cpp_functions(
+    file_path: Path,
+    start_signature: str,
+    last_signature: str,
+) -> tuple[int, int, str]:
+    """Extract contiguous C/C++ functions from start_signature through the closing brace of last_signature."""
     lines = file_path.read_text(encoding="utf-8").splitlines()
-    return "\n".join(lines[start_line - 1 : end_line])
+    start_idx = next((i for i, ln in enumerate(lines) if start_signature in ln), None)
+    if start_idx is None:
+        raise LookupError(f"Start signature '{start_signature}' not found in {file_path}")
+    last_idx = next((i for i in range(start_idx, len(lines)) if last_signature in lines[i]), None)
+    if last_idx is None:
+        raise LookupError(f"Last signature '{last_signature}' not found in {file_path}")
+
+    depth = 0
+    seen_open = False
+    end_idx = last_idx
+    for i in range(last_idx, len(lines)):
+        for ch in lines[i]:
+            if ch == "{":
+                depth += 1
+                seen_open = True
+            elif ch == "}":
+                depth -= 1
+        end_idx = i
+        if seen_open and depth == 0:
+            break
+    return start_idx + 1, end_idx + 1, "\n".join(lines[start_idx : end_idx + 1])
 
 
 # ============================================================================
@@ -669,7 +710,7 @@ def build_report(
     p_16 = find_paragraph(doc, lambda p: "[Summarize the following chapters" in p.text)
     add_body_p_before(
         p_16,
-        "The remainder of this report is organized as follows. Chapter 2 analyzes the overall four-layer "
+        "The remainder of this report is organized as follows. Chapter 2 analyzes the overall layered "
         "architecture, functional decomposition, protocol contracts, and hardware components. Chapter 3 "
         "details the hardware wiring, Yolo:UNO ESP32-S3 firmware, dual-process PC Gateway, Random Forest "
         "AI pipeline, CoreIOT cloud configuration, and event logging implementation. Chapter 4 presents "
@@ -947,8 +988,12 @@ def build_report(
         "over Serial. Listing 3.1 shows the telemetry serialization and command acknowledgement helpers "
         "from firmware/yolouno_node/src/main.cpp:",
     )
-    cpp_excerpt = extract_code_lines(ROOT_DIR / "firmware" / "yolouno_node" / "src" / "main.cpp", 251, 274)
-    add_code_block_before(p_321, "// firmware/yolouno_node/src/main.cpp (lines 251-274)\n" + cpp_excerpt)
+    cpp_s, cpp_e, cpp_excerpt = extract_cpp_functions(
+        ROOT_DIR / "firmware" / "yolouno_node" / "src" / "main.cpp",
+        "void buildStatusJson(",
+        "void sendAckJsonLine(",
+    )
+    add_code_block_before(p_321, f"// firmware/yolouno_node/src/main.cpp (lines {cpp_s}-{cpp_e})\n" + cpp_excerpt)
     remove_paragraph(p_321)
 
     # 3.2.2 On-device Web Server (T07)
@@ -1006,8 +1051,15 @@ def build_report(
         "commands enter command_queue alongside local_web commands for serialized execution and immediate "
         "telemetry synchronization.",
     )
-    gw_excerpt = extract_code_lines(ROOT_DIR / "gateway" / "gateway_service.py", 536, 560)
-    add_code_block_before(p_34, "# gateway/gateway_service.py (lines 536-560, RPC dispatcher)\n" + gw_excerpt)
+    gw_s, gw_e, gw_excerpt = extract_python_method(
+        ROOT_DIR / "gateway" / "gateway_service.py",
+        "handle_rpc_payload",
+    )
+    add_code_block_before(
+        p_34,
+        f"# gateway/gateway_service.py (lines {gw_s}-{gw_e}, handle_rpc_payload)\n" + gw_excerpt,
+        font_size=8.2,
+    )
     add_body_p_before(
         p_34,
         "Process 2 (gateway/web_app.py) renders a three-tier Light Engineering Streamlit dashboard "

@@ -1,6 +1,6 @@
 # PROJECT_STATE.md — Living Project State Tracker
 
-> **Cập nhật lần cuối:** `2026-12-14` (Gate 1C-1 Completed — Read-Only `getLed` RPC & 1-Click Launchers)
+> **Cập nhật lần cuối:** `2026-12-14` (Gate 1C-2 Audit & UI Refinement — `IN_PROGRESS_COREIOT_RPC_FIX`)
 > **Ghi chú:** Mọi thông số dưới đây được đo trực tiếp từ terminal thực tế trên máy phát triển.
 
 ---
@@ -56,6 +56,23 @@
 - Kiểm thử `gateway/test_gate1.py`: **6/6 PASSED, 0 FAILED** (bao gồm bài test #6 xác thực `getLed`/`getValue` trả đúng `bool` và không ghi `command_queue`).
 - Tạo 2 script khởi chạy 1-click trên Windows: `run_gateway.bat` (843 bytes) và `run_webapp.bat` (696 bytes, `--server.port 8501`).
 
+### Kết quả Kiểm toán CoreIOT & Nâng cấp UI Streamlit Gate 1C-2 (`IN_PROGRESS_COREIOT_RPC_FIX`)
+- **Chuẩn hóa tên & Bảo mật `coreiot/*.json`:** Đổi tên `workspace_monitoring_dashboard.json` → `coreiot/workspace_dashboard.json` (giữ nguyên nội dung gốc); cả `workspace_dashboard.json` (29,901 ký tự) và `workspace_anomaly_rulechain.json` (5,203 ký tự) đều xác nhận `contains_gateway_token=False` (không chứa token/mật khẩu). Chưa commit 2 file JSON vào Git do phát hiện 2 lỗi cấu hình cần sửa trên CoreIOT.
+- **Kiểm toán `coreiot/workspace_dashboard.json` (CoreIOT v4.3.1.9):**
+  - Title: `'Workspace Monitoring Dashboard'`, Entity Alias: `'WorkspaceNode'` (`0feebb32-76da-8dbc-61d6-09280bb01cfe` → DEVICE `6692ca90-f770-11f1-b388-77df9057c5d1`), 4 widgets (`time_series_chart`, `entities_table`, `alarms_table`, `switch_control` `'LED Control'`).
+  - **Root cause lỗi RPC Switch:** Tại `configuration.widgets.d86083ce-648e-62e7-25f1-1b79497e0810.config.settings`, trường `setValueMethod = 'setValue'` (mặc định của CoreIOT) thay vì `'setLed'`, khiến Gateway từ chối lệnh. `getValueMethod = 'getValue'` (đã tương thích với Gateway Gate 1C-1), `retrieveValueMethod = 'rpc'`, `requestTimeout = 5000`.
+- **Kiểm toán `coreiot/workspace_anomaly_rulechain.json`:**
+  - 5 nodes (`Forward to Root`, `Filter Telemetry`, `Check Anomaly Threshold`, `Raise Workspace Alarm`, `Clear Workspace Alarm`), 7 connections.
+  - Script TBEL trong `Check Anomaly Threshold`: `return (msg.temperature != null && msg.temperature >= 35) || (msg.humidity != null && msg.humidity >= 80) || msg.ai_label == 'Anomaly';`.
+  - **Root cause lỗi Alarm không tự Clear:** `Raise Workspace Alarm` đặt `alarmType = 'Workspace Anomaly Alert'` (`CRITICAL`), nhưng `Clear Workspace Alarm` để mặc định `alarmType = 'General Alarm'` (`exact_eq=False`), nên khi nhánh `False` chạy, alarm `'Workspace Anomaly Alert'` không bao giờ được clear.
+- **Kiểm toán SQLite `gateway/data/iot_local.db` (read-only):**
+  - `telemetry`: `346` dòng (`Normal=211`, `Warning=68`, `Anomaly=67`).
+  - `events`: `68` dòng (`CRITICAL/Anomaly=34`, `WARNING/Warning=34`).
+  - `command_queue`: `2` dòng (`source='local_web'`, `status='DONE'`, `count=2`, `min=5.806ms`, `mean=9.154ms`, `max=12.502ms`; `coreiot_rpc=0` do lỗi `setValue`).
+- **Nâng cấp UI Streamlit (`.streamlit/config.toml` & `gateway/web_app.py`):**
+  - Áp dụng Light Engineering Theme (`base="light"`, `primaryColor="#0F4C81"`, `toolbarMode="minimal"`), bố cục 3 tầng tinh gọn, không emoji/gradient/nhãn môn học, giữ nguyên tuyệt đối SQLite-only.
+  - Kiểm thử: `gateway/test_gate1.py` **6/6 PASSED**, `AppTest` **PASS** (`0` exceptions, `2` bảng lệnh & sự kiện, `Export CSV=True`, click `Turn LED ON` ghi ngay `command_queue`), headless `/_stcore/health` **HTTP 200 ok** (`0` warnings về `config.toml`).
+
 ---
 
 ## 3. Trạng thái Thư mục `docs/reference/`
@@ -74,8 +91,8 @@
 | **Gate 0** | Pre-Flight, khảo sát môi trường, khởi tạo repo, khóa `PROJECT_SPEC`, `PROJECT_STATE`, `AG_WORKFLOW` & template bảo mật | `COMPLETED` | `2026-12-13` | `465bdfa` |
 | **Gate 1A** | Kiểm chứng Python 3.15.2 (`.venv`, `requirements.txt`), dựng PC Gateway (`db.py`, `ai_engine.py`, `gateway_service.py`, `web_app.py`), bộ test `test_gate1.py` | `COMPLETED` | `2026-12-14` | `e8e22ec` |
 | **Gate 1B** | Gắn GitHub remote `origin`, thêm `--max-samples N`, kiểm chứng Live CoreIOT MQTT (`app.coreiot.io:1883`, `T08`, `T15`) & đồng bộ nhánh `main` | `COMPLETED` | `2026-12-14` | `7c90c70` |
-| **Gate 1C-1** | Bổ sung RPC chỉ-đọc `getLed`/`getValue` tương thích CoreIOT Switch Control (`T11`) & tạo script 1-click `run_gateway.bat`, `run_webapp.bat` | `COMPLETED` | `2026-12-14` | `HEAD (Gate 1C-1 commit; backfill hash ở Gate 1C-2)` |
-| **Gate 1C-2** | Kiểm chứng RuleChain + Alarm + Switch Control 2 chiều trên CoreIOT Dashboard & export JSON vào `coreiot/` | `PENDING` | `-` | `-` |
+| **Gate 1C-1** | Bổ sung RPC chỉ-đọc `getLed`/`getValue` tương thích CoreIOT Switch Control (`T11`) & tạo script 1-click `run_gateway.bat`, `run_webapp.bat` | `COMPLETED` | `2026-12-14` | `8ac6498` |
+| **Gate 1C-2** | Kiểm toán JSON CoreIOT & SQLite, nâng cấp UI Streamlit chuẩn kỹ thuật; **chờ sửa `setValue -> setLed` & `Clear alarmType` trên CoreIOT để xác thực `coreiot_rpc = DONE`** | `IN_PROGRESS_COREIOT_RPC_FIX` | `2026-12-14` | `HEAD (Gate 1C-2 UI & Audit commit; chưa commit coreiot/*.json)` |
 | **Gate 2** | Xác thực phần cứng (`firmware/test_hardware`) & triển khai firmware chính thức (`firmware/yolouno_node`, DHT20, Wi-Fi 2.4GHz, USB Serial) | `PENDING` | `-` | `-` |
 | **Gate 3** | Thu thập 300–500 mẫu DHT20 thật, huấn luyện & lưu `RandomForestClassifier` (`ai/models/*.joblib`), tích hợp CoreIOT `T11` (Device Profile, Dashboard/RuleChain JSON) | `PENDING` | `-` | `-` |
 | **Gate 4** | Đo đạc thực nghiệm lặp lại (Mean/Min/Max), sinh biểu đồ (`docs/charts/`), hoàn thiện `README.md` và xuất báo cáo 6 chương PDF chuẩn mẫu | `PENDING` | `-` | `-` |
@@ -99,6 +116,7 @@
 - `requirements.txt` — 50 dòng thư viện Python đã khóa cho `.venv` (Desktop PC & Laptop dự phòng)
 - `.gitignore` — Luật chặn bí mật, `.venv/`, DB cục bộ, artifacts, `docs/reference/`, giữ `ai/models/*.joblib`
 - `.env.example` — Template biến môi trường cho PC Gateway (file `.env` thật nằm cục bộ, gitignored)
+- `.streamlit/config.toml` — Cấu hình Light Engineering Theme (`#0F4C81`, `toolbarMode="minimal"`) cho Streamlit Web App
 - `run_gateway.bat` — Script 1-click Windows chạy PC Gateway Service (`.venv`, kiểm tra `.env`)
 - `run_webapp.bat` — Script 1-click Windows chạy Local Streamlit Web App trên cổng `8501` (`.venv`)
 - `README.md` — Tài liệu dự án chuẩn Chương 6 báo cáo (đã bổ sung hướng dẫn `.venv`, script 1-click, Gateway & Streamlit)
@@ -114,5 +132,5 @@
 - `firmware/yolouno_node/src/.gitkeep` — Thư mục giữ chỗ firmware chính thức (Gate 2)
 - `ai/data/.gitkeep` — Thư mục giữ chỗ tập dữ liệu huấn luyện DHT20 (Gate 3)
 - `ai/models/.gitkeep` — Thư mục lưu model AI (`*.joblib` được theo dõi Git)
-- `coreiot/.gitkeep` — Thư mục lưu file export JSON Dashboard & RuleChain CoreIOT
+- `coreiot/.gitkeep` — Thư mục lưu file export JSON Dashboard & RuleChain CoreIOT *(2 file `workspace_dashboard.json` & `workspace_anomaly_rulechain.json` đang giữ untracked cục bộ chờ sửa lỗi trên CoreIOT rồi re-export)*
 - `docs/charts/.gitkeep` — Thư mục lưu biểu đồ đo đạc Chương 4 báo cáo

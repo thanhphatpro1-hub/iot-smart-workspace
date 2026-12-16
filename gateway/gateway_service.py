@@ -430,9 +430,10 @@ class SerialNodeTransport:
                 latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
                 return True, self._led_state, latency_ms
 
-            # Preserve any telemetry line arriving while awaiting ACK.
+            # Preserve any telemetry line arriving while awaiting ACK with its original receive timestamp.
             telem = parse_serial_rx_line(line)
             if telem is not None:
+                telem["_rx_ts_ms"] = now_ms()
                 self._buffered_telemetry.append(telem)
 
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
@@ -698,24 +699,33 @@ class GatewayService:
         ai_label: str,
         ai_confidence: float,
     ) -> bool:
-        threshold_breach = (
-            temperature >= self.temp_warn_threshold
-            or humidity >= self.hum_alert_threshold
-        )
-        is_alert = ai_label in ("Warning", "Anomaly") or threshold_breach
-
-        if not is_alert:
-            self._last_event_label = "Normal"
-            return False
-
-        effective_label = ai_label if ai_label in ("Warning", "Anomaly") else (
-            "Anomaly"
-            if (
-                temperature >= self.temp_alert_threshold
+        if self.ai_engine.engine_mode == "rf_model":
+            # In trained RandomForest mode, follow ai_label strictly so static .env
+            # fallback thresholds never override Normal predictions into false CRITICAL alerts.
+            is_alert = ai_label in ("Warning", "Anomaly")
+            if not is_alert:
+                self._last_event_label = "Normal"
+                return False
+            effective_label = ai_label
+        else:
+            threshold_breach = (
+                temperature >= self.temp_warn_threshold
                 or humidity >= self.hum_alert_threshold
             )
-            else "Warning"
-        )
+            is_alert = ai_label in ("Warning", "Anomaly") or threshold_breach
+
+            if not is_alert:
+                self._last_event_label = "Normal"
+                return False
+
+            effective_label = ai_label if ai_label in ("Warning", "Anomaly") else (
+                "Anomaly"
+                if (
+                    temperature >= self.temp_alert_threshold
+                    or humidity >= self.hum_alert_threshold
+                )
+                else "Warning"
+            )
         now_mono = time.monotonic()
         state_changed = effective_label != self._last_event_label
         cooldown_elapsed = (now_mono - self._last_event_time) >= EVENT_COOLDOWN_SEC
@@ -798,8 +808,8 @@ class GatewayService:
 
             # Push immediate telemetry LED update to CoreIOT so Cloud & Local UI stay in sync.
             if success and self._last_telemetry_snapshot is not None:
+                self._last_telemetry_snapshot["led_state"] = resulting_led
                 snap = dict(self._last_telemetry_snapshot)
-                snap["led_state"] = resulting_led
                 sync_payload = build_mqtt_telemetry_payload(
                     device_name=self.child_device,
                     ts_ms=now_ms(),
@@ -818,7 +828,7 @@ class GatewayService:
 
     def handle_sample(self, sample: dict[str, Any]) -> None:
         t0 = time.perf_counter()
-        ts_epoch_ms = now_ms()
+        ts_epoch_ms = int(sample.get("_rx_ts_ms") or now_ms())
         temperature = float(sample["temp"])
         humidity = float(sample["hum"])
         led_state = 1 if int(sample["led"]) else 0

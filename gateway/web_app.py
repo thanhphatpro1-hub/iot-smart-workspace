@@ -200,13 +200,81 @@ def format_action(method: str, value: Any) -> str:
     return f"{method}({value})"
 
 
+def resolve_effective_led_state(
+    latest_telemetry: dict[str, Any] | None,
+    recent_commands: list[dict[str, Any]],
+) -> tuple[bool | None, str]:
+    """Return (led_on, subtext) reconciling latest telemetry with newer DONE setLed commands."""
+    latest_done_led = next(
+        (
+            cmd
+            for cmd in recent_commands
+            if str(cmd.get("method")) == "setLed" and str(cmd.get("status")) == "DONE"
+        ),
+        None,
+    )
+
+    if latest_done_led is not None:
+        cmd_val_on = int(latest_done_led["value"]) == 1
+        if latest_telemetry is None:
+            return cmd_val_on, "Active (state = 1)" if cmd_val_on else "Idle (state = 0)"
+        cmd_ts = int(latest_done_led["ts_ms"])
+        cmd_lat = int(float(latest_done_led.get("latency_ms") or 0.0))
+        tel_ts = int(latest_telemetry["ts_ms"])
+        # Allow a 300ms grace margin for a pre-command Serial packet arriving right before ACK.
+        if (cmd_ts + max(300, cmd_lat)) >= tel_ts:
+            return cmd_val_on, "Active (state = 1)" if cmd_val_on else "Idle (state = 0)"
+
+    if latest_telemetry is None:
+        return None, "No state reported"
+
+    led_on = int(latest_telemetry["led_state"]) == 1
+    return led_on, "Active (state = 1)" if led_on else "Idle (state = 0)"
+
+
+def _handle_led_button_click(target_value: int) -> None:
+    """Enqueue setLed before fragment render and wait briefly for local gateway ACK."""
+    val = 1 if int(target_value) else 0
+    cmd_id = enqueue_command(
+        db_path=DB_PATH,
+        ts_ms=int(time.time() * 1000),
+        source="local_web",
+        method="setLed",
+        value=val,
+        status="PENDING",
+    )
+
+    final_status = "PENDING"
+    deadline = time.perf_counter() + 0.35
+    while time.perf_counter() < deadline:
+        recent = get_recent_commands(DB_PATH, limit=10)
+        matched = next((c for c in recent if int(c["id"]) == cmd_id), None)
+        if matched is not None and str(matched["status"]) != "PENDING":
+            final_status = str(matched["status"])
+            break
+        time.sleep(0.05)
+
+    action_label = "LED ON" if val == 1 else "LED OFF"
+    if final_status == "DONE":
+        st.session_state["_led_toast"] = f"{action_label} executed (#{cmd_id})"
+    elif final_status == "FAILED":
+        st.session_state["_led_toast"] = f"{action_label} failed (#{cmd_id})"
+    else:
+        st.session_state["_led_toast"] = f"Queued {action_label} (#{cmd_id})"
+
+
 def render_dashboard_body(sample_window: int) -> None:
     """Render 3-tier engineering dashboard backed strictly by SQLite WAL."""
+    toast_msg = st.session_state.pop("_led_toast", None)
+    if toast_msg:
+        st.toast(toast_msg)
+
     ai_mode = detect_ai_engine_mode()
     inference_text = format_inference_label(ai_mode)
 
     latest = get_latest_telemetry(DB_PATH)
     recent_telemetry = get_recent_telemetry(DB_PATH, limit=sample_window)
+    recent_commands = get_recent_commands(DB_PATH, limit=5)
 
     gw_status, gw_detail, gw_dot = compute_gateway_status(latest)
 
@@ -249,10 +317,10 @@ def render_dashboard_body(sample_window: int) -> None:
             else "Initial sample"
         )
 
-        led_on = int(latest["led_state"]) == 1
+        led_on_resolved, led_sub = resolve_effective_led_state(latest, recent_commands)
+        led_on = bool(led_on_resolved)
         led_text = "ON" if led_on else "OFF"
         led_color = "#0F4C81" if led_on else "#4B5563"
-        led_sub = "Active (state = 1)" if led_on else "Idle (state = 0)"
 
         ai_label = str(latest["ai_label"])
         ai_conf_pct = float(latest["ai_confidence"]) * 100.0
@@ -343,29 +411,24 @@ def render_dashboard_body(sample_window: int) -> None:
 
             b1, b2 = st.columns(2)
             with b1:
-                if st.button("Turn LED ON", type="primary", width="stretch", key="btn_led_on"):
-                    cmd_id = enqueue_command(
-                        db_path=DB_PATH,
-                        ts_ms=int(time.time() * 1000),
-                        source="local_web",
-                        method="setLed",
-                        value=1,
-                        status="PENDING",
-                    )
-                    st.toast(f"Queued LED ON (#{cmd_id})")
+                st.button(
+                    "Turn LED ON",
+                    type="primary",
+                    width="stretch",
+                    key="btn_led_on",
+                    on_click=_handle_led_button_click,
+                    args=(1,),
+                )
             with b2:
-                if st.button("Turn LED OFF", type="secondary", width="stretch", key="btn_led_off"):
-                    cmd_id = enqueue_command(
-                        db_path=DB_PATH,
-                        ts_ms=int(time.time() * 1000),
-                        source="local_web",
-                        method="setLed",
-                        value=0,
-                        status="PENDING",
-                    )
-                    st.toast(f"Queued LED OFF (#{cmd_id})")
+                st.button(
+                    "Turn LED OFF",
+                    type="secondary",
+                    width="stretch",
+                    key="btn_led_off",
+                    on_click=_handle_led_button_click,
+                    args=(0,),
+                )
 
-            recent_commands = get_recent_commands(DB_PATH, limit=5)
             st.caption("Recent Commands (Last 5)")
             if recent_commands:
                 cmd_df = pd.DataFrame(recent_commands)

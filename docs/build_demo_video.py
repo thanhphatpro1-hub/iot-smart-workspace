@@ -69,21 +69,15 @@ ACCENT_CYAN = (56, 189, 248)     # #38BDF8
 
 
 def find_ffmpeg() -> str:
-    env_ff = os.environ.get("FFMPEG_EXE", "").strip()
+    env_ff = (os.getenv("FFMPEG_PATH") or os.getenv("FFMPEG_EXE") or "").strip()
     if env_ff and Path(env_ff).is_file():
         return env_ff
     in_path = shutil.which("ffmpeg")
     if in_path:
         return in_path
-    candidates = [
-        r"C:\Program Files (x86)\Labcenter Electronics\Proteus 8 Professional\BIN\ffmpeg.exe",
-        r"C:\ffmpeg\bin\ffmpeg.exe",
-        r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
-    ]
-    for c in candidates:
-        if Path(c).is_file():
-            return c
-    raise FileNotFoundError("ffmpeg.exe not found in PATH or known install directories.")
+    raise FileNotFoundError(
+        "ffmpeg not found on PATH. Install FFmpeg or set the FFMPEG_PATH environment variable."
+    )
 
 
 def load_font(size: int, *, bold: bool = False, mono: bool = False) -> ImageFont.FreeTypeFont:

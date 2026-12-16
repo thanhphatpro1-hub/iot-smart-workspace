@@ -1,7 +1,7 @@
 {
   "generated_at_utc": "2026-12-16T07:17:43.462499+00:00",
-  "db_path": "C:\\AntiGravity_Projects\\BTL_IOT\\gateway\\data\\iot_local.db",
-  "metrics_path": "C:\\AntiGravity_Projects\\BTL_IOT\\ai\\models\\metrics_report.json",
+  "db_path": "gateway/data/iot_local.db",
+  "metrics_path": "ai/models/metrics_report.json",
   "include_mock": false,
   "sample_counts": {
     "telemetry_total": 1142,
@@ -67,8 +67,8 @@
     }
   },
   "charts": [
-    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\bench_telemetry_latency.png",
-    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\bench_control_latency.png",
-    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\bench_microclimate_timeseries.png"
+    "docs/charts/bench_telemetry_latency.png",
+    "docs/charts/bench_control_latency.png",
+    "docs/charts/bench_microclimate_timeseries.png"
   ]
 }

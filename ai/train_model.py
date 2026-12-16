@@ -58,6 +58,15 @@ def resolve_repo_path(path_arg: str | Path) -> Path:
     return p if p.is_absolute() else ROOT_DIR / p
 
 
+def to_repo_relative_str(path: Path) -> str:
+    """Format a path relative to repository root (POSIX slashes) to avoid host-specific paths."""
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(ROOT_DIR).as_posix()
+    except ValueError:
+        return resolved.name
+
+
 def configure_plot_style() -> None:
     plt.rcParams.update(
         {
@@ -314,8 +323,8 @@ def train_and_evaluate(
     class_counts = {lbl: int((df["label"] == lbl).sum()) for lbl in CLASS_ORDER}
     report: dict[str, Any] = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "dataset_path": str(input_csv),
-        "model_path": str(model_out),
+        "dataset_path": to_repo_relative_str(input_csv),
+        "model_path": to_repo_relative_str(model_out),
         "model_artifact_type": type(clf).__name__,
         "model_size_kb": model_size_kb,
         "hyperparameters": {
@@ -347,7 +356,7 @@ def train_and_evaluate(
         },
         "feature_importances": importances,
         "inference_latency": latency_stats,
-        "charts": [str(cm_path), str(fi_path), str(dist_path)],
+        "charts": [to_repo_relative_str(cm_path), to_repo_relative_str(fi_path), to_repo_relative_str(dist_path)],
     }
 
     metrics_out.parent.mkdir(parents=True, exist_ok=True)

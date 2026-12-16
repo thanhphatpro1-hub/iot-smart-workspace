@@ -1,7 +1,7 @@
 # Chapter 4 Benchmark Summary (Table 4.1)
 
 - **Generated (UTC):** `2026-12-16T07:17:43.462499+00:00`
-- **Database:** `C:\AntiGravity_Projects\BTL_IOT\gateway\data\iot_local.db` (`include_mock=False`)
+- **Database:** `gateway/data/iot_local.db` (`include_mock=False`)
 - **Telemetry Samples Analyzed:** `1142` (Normal=648, Warning=7, Anomaly=487)
 
 | No. | Metric | No. of trials | Mean | Min / Max | Target |

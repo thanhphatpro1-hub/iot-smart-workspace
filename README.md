@@ -126,7 +126,7 @@ iot-smart-workspace/
    ```
    Fill in `WIFI_SSID` and `WIFI_PASSWORD` for your 2.4GHz hotspot. If STA association is unavailable, the board automatically serves the On-device Web Server over SoftAP `YoloUNO-T07` at `http://192.168.4.1`.
 4. **Import CoreIOT Cloud Artifacts (`T11`, `T12`, CoreIOT / ThingsBoard `v4.3.1.9`):**
-   - **RuleChain (`coreiot/workspace_anomaly_rulechain.json`):** Open **Rule Chains** -> **Add rule chain (`+`)** -> **Import rule chain** -> select `coreiot/workspace_anomaly_rulechain.json` -> **Save**.
+   - **RuleChain (`coreiot/workspace_anomaly_rulechain.json`):** Open **Rule Chains** -> **Add rule chain (`+`)** -> **Import rule chain** -> select `coreiot/workspace_anomaly_rulechain.json` -> **Save**. *(Note: the exported JSON keeps the default `temperature >= 35 °C` threshold for standard air-conditioned rooms; if your DHT20 sits close to the ESP32-S3 with an ambient baseline around `35.5–36.6 °C`, raise that temperature threshold to `>= 39 °C` as configured in the live demo so alarms raise and auto-clear cleanly on `humidity >= 80%` and `ai_label == 'Anomaly'`.)*
    - **Device Profile:** Create `Workspace-Sensor-Profile`, bind its **Default rule chain** to `Workspace Anomaly RuleChain`, and assign child device `YoloUNO-Node-01` to it.
    - **Dashboard (`coreiot/workspace_dashboard.json`):** Open **Dashboards** -> **Add dashboard (`+`)** -> **Import dashboard** -> select `coreiot/workspace_dashboard.json` -> bind entity alias `WorkspaceNode` to `YoloUNO-Node-01`. Switch Control uses RPC `setLed` (write) and `getValue` (read-only state sync).
 

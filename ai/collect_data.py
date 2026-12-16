@@ -34,15 +34,15 @@ DEFAULT_OUTPUT_PATH = ROOT_DIR / "ai" / "data" / "dataset_real.csv"
 PHASES: list[tuple[str, str]] = [
     (
         "Normal",
-        "Phase 1/3 (Normal): Leave the DHT20 sensor undisturbed on your workspace desk.",
+        "Step 1/3 (Normal): Leave the DHT20 sensor undisturbed on your workspace desk.",
     ),
     (
         "Warning",
-        "Phase 2/3 (Warning): Gently warm the DHT20 sensor (cup hand near sensor / mild heat).",
+        "Step 2/3 (Warning): Gently warm the DHT20 sensor (cup hand near sensor / mild heat).",
     ),
     (
         "Anomaly",
-        "Phase 3/3 (Anomaly): Breathe warm, humid air directly onto the DHT20 sensor.",
+        "Step 3/3 (Anomaly): Breathe warm, humid air directly onto the DHT20 sensor.",
     ),
 ]
 

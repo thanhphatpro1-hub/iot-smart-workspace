@@ -49,6 +49,15 @@ def resolve_repo_path(path_arg: str | Path) -> Path:
     return p if p.is_absolute() else ROOT_DIR / p
 
 
+def to_repo_relative_str(path: Path) -> str:
+    """Format a path relative to repository root (POSIX slashes) to avoid host-specific paths."""
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(ROOT_DIR).as_posix()
+    except ValueError:
+        return resolved.name
+
+
 def configure_plot_style() -> None:
     plt.rcParams.update(
         {
@@ -518,8 +527,8 @@ def run_benchmark(
 
     summary: dict[str, Any] = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "db_path": str(db_path),
-        "metrics_path": str(metrics_path),
+        "db_path": to_repo_relative_str(db_path),
+        "metrics_path": to_repo_relative_str(metrics_path),
         "include_mock": bool(include_mock),
         "sample_counts": {
             "telemetry_total": len(telem_rows),
@@ -531,7 +540,7 @@ def run_benchmark(
         "local_web_control_latency_ms": local_stats,
         "serial_packet_loss": pkt_loss,
         "ai_model": ai_section,
-        "charts": [str(chart_telem), str(chart_ctrl), str(chart_ts)],
+        "charts": [to_repo_relative_str(chart_telem), to_repo_relative_str(chart_ctrl), to_repo_relative_str(chart_ts)],
     }
 
     summary_json_path = out_dir / "benchmark_summary.json"

@@ -1,7 +1,7 @@
 {
   "generated_at_utc": "2026-12-15T08:58:40.990958+00:00",
-  "dataset_path": "C:\\AntiGravity_Projects\\BTL_IOT\\ai\\data\\dataset_real.csv",
-  "model_path": "C:\\AntiGravity_Projects\\BTL_IOT\\ai\\models\\anomaly_rf.joblib",
+  "dataset_path": "ai/data/dataset_real.csv",
+  "model_path": "ai/models/anomaly_rf.joblib",
   "model_artifact_type": "RandomForestClassifier",
   "model_size_kb": 232.27,
   "hyperparameters": {
@@ -107,8 +107,8 @@
     "std_ms": 4.8174
   },
   "charts": [
-    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\ai_confusion_matrix.png",
-    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\ai_feature_importance.png",
-    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\ai_dataset_distribution.png"
+    "docs/charts/ai_confusion_matrix.png",
+    "docs/charts/ai_feature_importance.png",
+    "docs/charts/ai_dataset_distribution.png"
   ]
 }

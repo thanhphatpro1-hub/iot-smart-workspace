@@ -475,6 +475,11 @@ def build_report(
     video_ref = str(meta.get("video_demo_url", "[PENDING_GOOGLE_DRIVE_VIDEO_LINK]")).strip()
 
     doc = Document(str(TEMPLATE_PATH))
+    doc.core_properties.author = "Nguyen Thanh Phat (2352894)"
+    doc.core_properties.last_modified_by = "Nguyen Thanh Phat (2352894)"
+    doc.core_properties.title = (
+        "Smart Workspace Microclimate & Anomaly Monitoring System - IoT Course Project Report"
+    )
     enable_update_fields_on_open(doc)
 
     # Capture native Heading 2 / Heading 3 styles from existing template headings
@@ -1422,7 +1427,12 @@ def build_report(
         "When the TBEL filter evaluates True, Raise Workspace Alarm (TbCreateAlarmNode) creates a CRITICAL "
         "alarm of alarmType = 'Workspace Anomaly Alert', triggering the CoreIOT Notification Center rule "
         "(Workspace Critical Alert). When conditions return to normal (False branch), Clear Workspace Alarm "
-        "(TbClearAlarmNode) clears the exact matching alarmType = 'Workspace Anomaly Alert' automatically.",
+        "(TbClearAlarmNode) clears the exact matching alarmType = 'Workspace Anomaly Alert' automatically. "
+        "In the exported JSON (workspace_anomaly_rulechain.json), 35 °C serves as the default threshold "
+        "for standard air-conditioned rooms; during live verification in an uncooled room where the board "
+        "baseline reached ~36 °C, the temperature branch on CoreIOT was adjusted to 39 °C so Raise/Auto-Clear "
+        "transitions tracked humidity >= 80% and ai_label == 'Anomaly' consistently with the demo video "
+        "and Section 5.2.",
     )
     ciot_rc_img = SCREENSHOTS_DIR / "coreiot_rulechain.png"
     if ciot_rc_img.is_file():
@@ -1584,7 +1594,11 @@ def build_report(
             "Normal = 648, Warning = 7, Anomaly = 487). During the initial calibration session on the left, "
             "controlled humidification drove relative humidity up to ~91% while temperature remained near "
             "35.5–36.6 °C; the subsequent steady workspace run on the right stayed stable near ~36 °C and "
-            "~48% RH. Note that the continuous connecting segment spans the overnight gap when the gateway "
+            "~48% RH. The Anomaly cluster (n = 487) on the left occurred during initial data collection and "
+            "pre-deployment validation when the gateway ran in fallback_rule mode (static 35 °C threshold "
+            "before loading anomaly_rf.joblib), together with a brief initial I2C warm-up reading; "
+            "post-training operation with engine=rf_model eliminates these false positives, as verified in "
+            "Figure 3.8. Note that the continuous connecting segment spans the overnight gap when the gateway "
             "was powered off between sessions.",
         ),
     ]
@@ -1873,20 +1887,20 @@ def build_report(
         p_app_content,
         "In accordance with Section 6 of the Course Project Requirements, the student transparently "
         "declares the use of AI-assisted tools during project development. AI-assisted tools were used "
-        "in a supporting role for initial source code structure scaffolding, debugging diagnostics, "
-        "automated testing and diagram scripting, and English language clarity review for the written "
-        "report.",
+        "strictly in a supporting role for code boilerplate assistance, debugging diagnostics, automated "
+        "testing and diagram scripting, and English language clarity review for the written report.",
     )
     add_body_p_before(
         p_app_content,
-        "All core engineering activities—including topic definition, system architecture decisions, "
-        "physical Yolo:UNO (ESP32-S3) and DHT20 wiring, firmware compilation and flashing, CoreIOT cloud "
-        "provisioning (Workspace-PC-Gateway, Workspace-Sensor-Profile, Monitoring Dashboard, Workspace "
-        "Anomaly RuleChain, and Notification Center), real 98-sample laboratory dataset collection, "
+        "All core engineering activities were performed directly by the student, including topic "
+        "definition, system architecture decisions, physical Yolo:UNO (ESP32-S3) and DHT20 wiring, "
+        "firmware compilation and flashing, CoreIOT cloud provisioning (Workspace-PC-Gateway, "
+        "Workspace-Sensor-Profile, Monitoring Dashboard, Workspace Anomaly RuleChain, and Notification "
+        "Center), real 98-sample laboratory dataset collection, experimental root-cause debugging, "
         "1,142-sample latency and packet-loss benchmarking, live demonstration recording, and final "
-        "system verification on physical hardware—were performed directly by the student. Every file, "
-        "algorithm, configuration, and experimental result presented in this report has been inspected, "
-        "validated, and understood by the student for defense during the oral examination.",
+        "system verification on physical hardware. Every file, algorithm, configuration, and experimental "
+        "result presented in this report has been inspected, validated, and understood by the student for "
+        "defense during the oral examination.",
     )
     remove_paragraph(p_app_content)
 

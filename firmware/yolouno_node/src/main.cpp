@@ -18,11 +18,16 @@ constexpr uint8_t LED_NEOPIXEL_PIN = 45;  // On-board RGB NeoPixel
 constexpr uint8_t NEOPIXEL_COUNT = 1;
 constexpr uint8_t NEOPIXEL_BRIGHTNESS = 40;
 
-// Timing Constants (Non-blocking millis scheduling)
+// Timing & Wi-Fi Constants (Non-blocking millis scheduling)
 constexpr uint32_t TELEMETRY_INTERVAL_MS = 2000;
 constexpr uint32_t WIFI_RETRY_INTERVAL_MS = 15000;
+constexpr uint8_t WIFI_MAX_STA_RETRIES = 3;
 constexpr uint32_t DHT_REINIT_INTERVAL_MS = 10000;
 constexpr size_t SERIAL_RX_BUF_SIZE = 256;
+
+// Fallback SoftAP Credentials (On-Device Web Server T07 — Default IP 192.168.4.1)
+constexpr char SOFTAP_SSID[] = "YoloUNO-T07";
+constexpr char SOFTAP_PASS[] = "12345678";
 
 // ============================================================================
 // Global Hardware & Protocol State
@@ -39,6 +44,7 @@ float lastHum = 0.0f;
 
 uint32_t lastTelemetryMs = 0;
 uint32_t lastWifiRetryMs = 0;
+uint8_t wifiStaRetryCount = 0;
 uint32_t lastDhtReinitMs = 0;
 
 char serialRxBuf[SERIAL_RX_BUF_SIZE];
@@ -233,7 +239,7 @@ String getNodeIpString() {
     if (WiFi.status() == WL_CONNECTED) {
         return WiFi.localIP().toString();
     }
-    return String("0.0.0.0");
+    return WiFi.softAPIP().toString();
 }
 
 void applyLedState(bool on) {
@@ -305,12 +311,16 @@ void readDht20NonBlocking() {
 
 void maintainWiFiNonBlocking() {
     if (WiFi.status() == WL_CONNECTED) {
+        wifiStaRetryCount = 0;
+        return;
+    }
+    if (wifiStaRetryCount >= WIFI_MAX_STA_RETRIES) {
         return;
     }
     uint32_t now = millis();
     if (now - lastWifiRetryMs >= WIFI_RETRY_INTERVAL_MS) {
         lastWifiRetryMs = now;
-        WiFi.disconnect(false, false);
+        ++wifiStaRetryCount;
         WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     }
 }
@@ -474,9 +484,12 @@ void setup() {
     dhtReady = dht.begin();
     lastDhtReinitMs = millis();
 
-    WiFi.mode(WIFI_STA);
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.softAP(SOFTAP_SSID, SOFTAP_PASS);
+    WiFi.setSleep(false);
     WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
     lastWifiRetryMs = millis();
 
     setupWebServer();

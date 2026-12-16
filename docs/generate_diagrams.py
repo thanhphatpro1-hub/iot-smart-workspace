@@ -271,8 +271,8 @@ def generate_fig2_1(out_path: Path) -> None:
     )
     _box(
         ax, 0.85, 1.0, 4.3, 1.15,
-        "On-Device Web Server (T07)",
-        "HTTP Port 80 (Wi-Fi 2.4GHz LAN)\n/, /api/status, /api/led",
+        "Embedded Web Server",
+        "HTTP Port 80 (Wi-Fi AP+STA, 192.168.4.1)\n/, /api/status, /api/led",
         facecolor=TEAL_BG, edgecolor=TEAL, title_color=TEAL,
     )
     _arrow(ax, (3.0, 7.62), (3.0, 6.65), bidirectional=False, color=GREEN)
@@ -287,11 +287,11 @@ def generate_fig2_1(out_path: Path) -> None:
     )
     _box(
         ax, 7.95, 6.55, 6.0, 2.55,
-        "Process 1: gateway_service.py (T08, T15)",
+        "Process 1: gateway_service.py",
         "Exclusive USB Serial Owner (115200 bps)\n"
-        "AI Inference Engine (T09): RandomForestClassifier\n"
-        "4 Features (T, H, dT, dH) -> Normal / Warning / Anomaly\n"
-        "CoreIOT MQTT Gateway Client + Event Logger (N06)",
+        "Random Forest Anomaly Classifier (4 Features)\n"
+        "Input (T, H, dT, dH) -> Normal / Warning / Anomaly\n"
+        "CoreIOT MQTT Gateway Client + RF Event Logger",
         facecolor=WHITE, edgecolor=NAVY, title_color=NAVY, sub_size=7.2,
     )
     _box(
@@ -303,8 +303,8 @@ def generate_fig2_1(out_path: Path) -> None:
     )
     _box(
         ax, 7.95, 1.05, 6.0, 2.1,
-        "Process 2: web_app.py — Streamlit UI (T10, N06)",
-        "HTTP Port 8501 (Light Engineering Dashboard)\n"
+        "Process 2: web_app.py — Local Streamlit UI",
+        "HTTP Port 8501 (Local Monitoring & Control)\n"
         "SQLite-Only Access (Zero Serial / MQTT Lock)\n"
         "Real-Time KPIs, LED Control Queue, Event Filter & CSV Export",
         facecolor=WHITE, edgecolor=TEAL, title_color=TEAL, sub_size=7.4,
@@ -332,24 +332,24 @@ def generate_fig2_1(out_path: Path) -> None:
     _box(
         ax, 16.7, 7.55, 4.5, 1.55,
         "MQTT Broker (app.coreiot.io:1883)",
-        "Gateway: Workspace-PC-Gateway\nChild: YoloUNO-Node-01 (T15)",
+        "Gateway: Workspace-PC-Gateway\nChild Device: YoloUNO-Node-01",
         facecolor=WHITE, edgecolor=TEAL, title_color=TEAL,
     )
     _box(
         ax, 16.7, 5.45, 4.5, 1.45,
-        "Device Profile & RuleChain (T11, T12)",
-        "Workspace-Sensor-Profile\nWorkspace Anomaly RuleChain (TBEL)\nRaise & Auto-Clear Alarm",
+        "Device Profile & Rule Chain",
+        "Workspace-Sensor-Profile\nWorkspace Anomaly Rule Chain (TBEL)\nRaise & Auto-Clear Alarm",
         facecolor=WHITE, edgecolor=NAVY, title_color=NAVY, sub_size=7.3,
     )
     _box(
         ax, 16.7, 3.25, 4.5, 1.45,
-        "Alarms & Notifications (T13)",
+        "Alarms & Alert Notifications",
         "Alarm: Workspace Anomaly Alert\nNotification Center (CRITICAL)",
         facecolor=RED_BG, edgecolor=RED, title_color=RED,
     )
     _box(
         ax, 16.7, 1.05, 4.5, 1.5,
-        "Cloud Dashboard & RPC (T11, T15)",
+        "Cloud Dashboard & RPC Control",
         "Time-Series, Entities & Alarms Tables\nSwitch Control (setLed / getValue)",
         facecolor=WHITE, edgecolor=NAVY, title_color=NAVY, sub_size=7.3,
     )
@@ -414,20 +414,20 @@ def generate_fig2_2(out_path: Path) -> None:
         ),
         (
             "F02",
-            "On-Device Web\nServer (T07)",
+            "Embedded HTTP\nWeb Server",
             "ESP32-S3 HTTP:80",
             TEAL,
             TEAL_BG,
             [
-                "2.4GHz Wi-Fi STA",
-                "Non-blocking Reconnect",
+                "Wi-Fi AP+STA Mode",
+                "SoftAP 192.168.4.1",
                 "GET / & /api/status",
                 "POST /api/led Control",
             ],
         ),
         (
             "F03",
-            "PC Gateway &\nMQTT Sync (T08, T15)",
+            "PC Gateway &\nMQTT Sync",
             "gateway_service.py",
             NAVY,
             NAVY_BG,
@@ -440,7 +440,7 @@ def generate_fig2_2(out_path: Path) -> None:
         ),
         (
             "F04",
-            "Edge AI Anomaly\nDetection (T09)",
+            "Random Forest\nAnomaly Classifier",
             "ai_engine.py + RF",
             AMBER,
             AMBER_BG,
@@ -453,20 +453,20 @@ def generate_fig2_2(out_path: Path) -> None:
         ),
         (
             "F05",
-            "Local Web UI &\nEvent Log (T10, N06)",
+            "Local Web UI &\nEvent Recorder",
             "web_app.py (8501)",
             TEAL,
             TEAL_BG,
             [
                 "Live KPIs & Charts",
                 "SQLite Command Queue",
-                "10s Cooldown Events",
+                "RF Cooldown Event Log",
                 "Severity Filter & CSV",
             ],
         ),
         (
             "F06",
-            "Cloud Dashboard &\nAlerting (T11-T13)",
+            "Cloud Dashboard &\nRule Chain Alerts",
             "CoreIOT Platform",
             RED,
             RED_BG,
@@ -584,7 +584,7 @@ def generate_fig3_1(out_path: Path) -> None:
     _box(
         ax, 10.65, 6.6, 3.1, 1.6,
         "Wi-Fi 2.4GHz Radio",
-        "802.11 b/g/n STA Mode\nOn-Device HTTP:80 (T07)",
+        "802.11 b/g/n AP+STA\nSoftAP 192.168.4.1 :80",
         facecolor=TEAL_BG, edgecolor=TEAL, title_color=TEAL, sub_size=7.0,
     )
     _box(
@@ -718,7 +718,7 @@ def generate_fig3_2(out_path: Path) -> None:
         (10.8, "Power On / Boot ESP32-S3", "USB CDC Serial.begin(115200) (max 1.5s wait)", WHITE, NAVY),
         (9.1, "Init Onboard LEDs", "GPIO48 (D13) + GPIO45 (NeoPixel) -> OFF", WHITE, AMBER),
         (7.4, "Init I2C & DHT20 Sensor", "Wire.begin(11, 12) + dht.begin() (0x38)", WHITE, GREEN),
-        (5.7, "Start Non-Blocking Wi-Fi STA", "WiFi.begin(WIFI_SSID, WIFI_PASSWORD)\n(No blocking wait; IP='0.0.0.0' until linked)", WHITE, TEAL),
+        (5.7, "Start Dual Wi-Fi AP+STA", "SoftAP 192.168.4.1 + WiFi.begin(STA)\nsetSleep(false), setTxPower(8.5 dBm)", WHITE, TEAL),
         (3.8, "Register HTTP WebServer :80", "GET / , /api/status , /led/on , /led/off\nPOST /api/led -> server.begin()", WHITE, TEAL),
         (1.85, "Enter Non-Blocking loop()", "Record lastTelemetryMs = millis()", GREEN_BG, GREEN),
     ]
@@ -743,8 +743,8 @@ def generate_fig3_2(out_path: Path) -> None:
     # Step L1: server.handleClient()
     _box(
         ax, 8.2, 10.75, 5.2, 1.15,
-        "1. server.handleClient()  (T07)",
-        "Serve GET /, /api/status & POST /api/led immediately",
+        "1. server.handleClient() (Port 80)",
+        "Serve GET /, /api/status & POST /api/led on AP+STA",
         facecolor=TEAL_BG, edgecolor=TEAL, title_color=TEAL, title_size=8.3, sub_size=7.1,
     )
 
@@ -768,13 +768,13 @@ def generate_fig3_2(out_path: Path) -> None:
     ax.plot([16.65, 16.65], [8.30, 7.85], color=GREEN, lw=1.2, ls="--", zorder=4)
     _arrow(ax, (16.65, 7.85), (10.86, 7.85), color=GREEN, lw=1.2, ls="--")
 
-    _diamond(ax, 10.8, 6.60, 4.6, 1.55, "Wi-Fi lost AND\n>= 15s elapsed?")
+    _diamond(ax, 10.8, 6.60, 4.6, 1.55, "STA lost, retries < 3\nAND >= 15s elapsed?")
     _arrow(ax, (13.15, 6.60), (14.25, 6.60), color=TEAL)
     ax.text(13.68, 6.82, "Yes", fontsize=7.5, fontweight="bold", color=TEAL, ha="center")
     _box(
         ax, 14.3, 5.95, 4.75, 1.3,
-        "Non-Blocking Reconnect",
-        "WiFi.begin(SSID, PASS)\nKeep Serial JSON running",
+        "Bounded STA Reconnect",
+        "++retryCount; WiFi.begin(STA)\nKeep SoftAP & Serial active",
         facecolor=TEAL_BG, edgecolor=TEAL, title_color=TEAL, title_size=8.0, sub_size=7.0,
     )
 

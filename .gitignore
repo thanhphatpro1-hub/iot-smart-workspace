@@ -14,16 +14,20 @@ venv/
 __pycache__/
 *.pyc
 .pio/
-.vscode/.browse.c_cpp.db*
+.vscode/
 
 # OS and Office temporary files
 .DS_Store
 Thumbs.db
 ~$*.docx
 
-# Local drafts and reference documents
+# Local drafts, reference documents, and heavy video assets
 docs/reference/
-docs/output/
+docs/output/*
+!docs/output/CC02_2352894_IoTReport.pdf
+docs/videodemo/
+docs/demo_final_subtitled.mp4
+docs/_demo_tmp/
 
 # Keep trained AI model tracked
 !ai/models/*.joblib

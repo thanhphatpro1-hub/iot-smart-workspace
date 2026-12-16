@@ -1,0 +1,74 @@
+{
+  "generated_at_utc": "2026-12-16T07:17:43.462499+00:00",
+  "db_path": "C:\\AntiGravity_Projects\\BTL_IOT\\gateway\\data\\iot_local.db",
+  "metrics_path": "C:\\AntiGravity_Projects\\BTL_IOT\\ai\\models\\metrics_report.json",
+  "include_mock": false,
+  "sample_counts": {
+    "telemetry_total": 1142,
+    "by_label": {
+      "Normal": 648,
+      "Anomaly": 487,
+      "Warning": 7
+    },
+    "commands_done_total": 12
+  },
+  "telemetry_e2e_latency_ms": {
+    "trials": 1142,
+    "mean": 236.0437,
+    "min": 0.036,
+    "max": 3813.45,
+    "std": 291.1472,
+    "p95": 601.7395
+  },
+  "coreiot_rpc_latency_ms": {
+    "trials": 6,
+    "mean": 3.4488,
+    "min": 2.007,
+    "max": 4.897,
+    "std": 1.0126,
+    "p95": 4.745
+  },
+  "local_web_control_latency_ms": {
+    "trials": 6,
+    "mean": 3.6118,
+    "min": 1.986,
+    "max": 4.83,
+    "std": 1.1343,
+    "p95": 4.7138
+  },
+  "serial_packet_loss": {
+    "sessions": 5,
+    "received_packets": 1142,
+    "expected_packets": 1142,
+    "lost_packets": 0,
+    "loss_rate_pct": 0.0,
+    "session_loss_stats": {
+      "trials": 5,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "std": 0.0,
+      "p95": 0.0
+    }
+  },
+  "ai_model": {
+    "metrics_loaded": true,
+    "accuracy_pct": 95.0,
+    "f1_macro": 0.950089,
+    "test_samples": 20,
+    "model_size_kb": 232.27,
+    "inference_latency_ms": {
+      "trials": 1000,
+      "mean_ms": 21.7052,
+      "min_ms": 18.0423,
+      "max_ms": 60.6448,
+      "p95_ms": 32.5151,
+      "std_ms": 4.8174
+    }
+  },
+  "charts": [
+    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\bench_telemetry_latency.png",
+    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\bench_control_latency.png",
+    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\bench_microclimate_timeseries.png"
+  ]
+}

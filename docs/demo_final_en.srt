@@ -1,0 +1,258 @@
+1
+00:00:00,600 --> 00:00:06,700
+Smart Workspace Microclimate and Anomaly Monitoring System — live demonstration
+built on Yolo:UNO (ESP32-S3), PC Local IoT Gateway, Random Forest AI, and CoreIOT.
+
+2
+00:00:07,300 --> 00:00:13,500
+The architecture links three tiers: an ESP32-S3 DHT20 edge node,
+a two-process Python PC Gateway, and the CoreIOT Cloud Platform.
+
+3
+00:00:13,700 --> 00:00:19,700
+A shared SQLite WAL database isolates USB Serial I/O from the Streamlit UI,
+eliminating Windows COM port lock conflicts while preserving offline data.
+
+4
+00:00:20,300 --> 00:00:29,700
+Six modules cover 2-second DHT20 sensing, embedded HTTP diagnostics, MQTT bridging,
+Random Forest anomaly detection, local event logging, and cloud Rule Chain alerts.
+
+5
+00:00:32,800 --> 00:00:36,800
+Yolo:UNO (ESP32-S3) connects to the ASAIR DHT20 sensor via Grove I2C
+at address 0x38 (SDA = GPIO11, SCL = GPIO12, 3.3 V supply).
+
+6
+00:00:37,000 --> 00:00:41,000
+Close-up of the Grove I2C4 bus, USB-C data link (115200 bps),
+and synchronized onboard actuators: D13 LED (GPIO48) and RGB NeoPixel (GPIO45).
+
+7
+00:00:41,500 --> 00:00:46,700
+Production firmware compiles under PlatformIO espressif32@6.9.0
+using only 13.9% RAM (45,552 B) and 22.9% Flash (766,621 B).
+
+8
+00:00:47,300 --> 00:00:52,500
+Inside loop(), non-blocking millis() scheduling services HTTP requests,
+Serial setLed commands with instant ACK, and 2-second DHT20 JSON uplinks.
+
+9
+00:00:52,700 --> 00:00:57,700
+Dual Wi-Fi mode (WIFI_AP_STA) launches SoftAP 192.168.4.1 with max 3 STA retries,
+guaranteeing uninterrupted Serial output and local web access.
+
+10
+00:01:00,800 --> 00:01:07,700
+The ESP32-S3 serves a self-contained PROGMEM web dashboard at 192.168.4.1,
+exposing /api/status (2 s polling) and /api/led without external Wi-Fi or CDN.
+
+11
+00:01:08,200 --> 00:01:11,200
+Live browser test at 192.168.4.1: initial LED state is OFF
+while sensor telemetry updates live (36.8 °C, 53.3% RH, Seq 412).
+
+12
+00:01:11,300 --> 00:01:15,000
+Clicking Turn LED ON updates the web card to ON and lights up
+the physical Yolo:UNO blue LED at the bottom of the frame immediately.
+
+13
+00:01:15,100 --> 00:01:17,600
+Clicking Turn LED OFF extinguishes both the UI indicator and hardware LED.
+
+14
+00:01:17,700 --> 00:01:20,800
+Toggling ON again confirms non-blocking HTTP control as sequence reaches 424.
+
+15
+00:01:23,800 --> 00:01:28,000
+On the PC Gateway, Streamlit reads SQLite WAL exclusively on port 8501,
+showing live KPIs, Random Forest status, Node IP 192.168.4.1, and trend charts.
+
+16
+00:01:28,200 --> 00:01:32,200
+The Actuator Control panel tracks both coreiot_rpc and local_web commands
+with measured Serial ACK turnaround between 2.0 and 6.0 ms.
+
+17
+00:01:32,700 --> 00:01:36,300
+Live local dashboard (localhost:8501) running alongside Yolo:UNO hardware;
+initial LED Actuator status is ON with the onboard blue LED illuminated.
+
+18
+00:01:36,400 --> 00:01:40,400
+Clicking Turn LED OFF enqueues setLed in SQLite; Gateway ACKs in 4.1 ms,
+flipping both the KPI card and physical LED to OFF in the same frame.
+
+19
+00:01:40,500 --> 00:01:43,800
+Clicking Turn LED ON switches both the board LED and KPI back to ON immediately.
+
+20
+00:01:43,900 --> 00:01:45,800
+A second OFF command confirms instant bidirectional sync with DONE logged.
+
+21
+00:01:48,700 --> 00:01:53,200
+Exposing DHT20 to warm humid air pushes humidity to 74.26% RH,
+flipping the Random Forest card from Normal to Warning (71.0% confidence).
+
+22
+00:01:53,300 --> 00:01:55,800
+As air disperses back toward 57.7% RH, Environment Status recovers to Normal.
+
+23
+00:01:56,200 --> 00:02:00,200
+Scrolling down displays the persistent Anomaly and Event Log table
+populated automatically by the gateway's RF-aligned cooldown state machine.
+
+24
+00:02:00,700 --> 00:02:05,600
+High-resolution view: each Warning (69.3–80.1% RH) and CRITICAL Anomaly
+(36.59 °C, 84.37% RH) is stored with timestamp and engine=rf_model confidence.
+
+25
+00:02:05,800 --> 00:02:10,700
+Users can filter incidents by All, Warning, or Anomaly severity
+and download the structured log directly via one-click Export CSV.
+
+26
+00:02:13,600 --> 00:02:16,200
+PC Gateway publishes real DHT20 packets to app.coreiot.io:1883 over MQTT QoS 1
+with 13-digit timestamps, mode=rf_model, and ~80–98 ms per-sample E2E latency.
+
+27
+00:02:16,350 --> 00:02:18,550
+As humidity rises from 58.0% to 65.2% in the gateway terminal (seq 626–630),
+the CoreIOT Entities table mirrors 65.2% RH and Device IP 192.168.4.1 live.
+
+28
+00:02:18,720 --> 00:02:22,320
+Continuous mqtt=OK acknowledgements confirm synchronized cloud ingestion
+across child device YoloUNO-Node-01 with zero dropped Serial frames.
+
+29
+00:02:22,800 --> 00:02:27,300
+CoreIOT uses a dedicated Device Profile (Workspace-Sensor-Profile)
+and a 4-widget dashboard: Time-Series, Entities, Alarms, and LED Switch.
+
+30
+00:02:27,500 --> 00:02:31,700
+Entities table displays live temperature, humidity, LED State, AI Status,
+and Node IP 192.168.4.1 synchronized directly from the local PC Gateway.
+
+31
+00:02:34,800 --> 00:02:39,500
+Filter Telemetry forwards all traffic to Root for storage and RPC delivery
+while branching Post telemetry into the Check Anomaly Threshold TBEL node.
+
+32
+00:02:39,700 --> 00:02:44,200
+True raises a CRITICAL 'Workspace Anomaly Alert' (triggering Notification Center);
+False routes to Clear Workspace Alarm for automatic alarm clearance.
+
+33
+00:02:44,700 --> 00:02:50,900
+Live CoreIOT test: baseline readings sit in Normal (36.1 °C, 54–62% RH)
+with all previous alarms cleared in the Alarms table.
+
+34
+00:02:51,000 --> 00:02:54,700
+Applying humid air spikes humidity sharply on the time-series curve,
+triggering an initial CRITICAL alarm and flipping AI Status to Warning (74.3%).
+
+35
+00:02:54,800 --> 00:02:58,000
+At 84.4% RH (36.6 °C), AI Status switches to Anomaly and CoreIOT raises
+an Active CRITICAL 'Workspace Anomaly Alert' (timestamp 15:26:43).
+
+36
+00:02:58,100 --> 00:03:08,300
+As humidity drops below 80% RH, the Rule Chain False branch automatically
+clears the alarm to Cleared while AI Status tracks recovery through Warning.
+
+37
+00:03:08,400 --> 00:03:10,800
+At 55.6% RH, AI Status returns cleanly to Normal with zero manual reset.
+
+38
+00:03:13,700 --> 00:03:17,900
+Toggling CoreIOT Switch Control to OFF sends MQTT setLed through PC Gateway,
+turning off the physical Yolo:UNO blue LED immediately (3.45 ms mean ACK).
+
+39
+00:03:18,000 --> 00:03:23,800
+Rapid ON -> OFF -> ON clicks verify responsive bidirectional cloud RPC
+with read-only getValue keeping Switch state synchronized.
+
+40
+00:03:26,810 --> 00:03:32,210
+Ninety-eight real DHT20 readings show a 35.5–36.6 °C baseline near ESP32-S3,
+causing horizontal temperature overlap across Normal, Warning, and Anomaly.
+
+41
+00:03:32,410 --> 00:03:37,710
+In contrast, humidity bands separate cleanly: 50–59% RH (Normal),
+62–79% RH (Warning), and 80–91% RH (Anomaly), explaining why static 35 °C rules fail.
+
+42
+00:03:38,310 --> 00:03:43,710
+Feature importance confirms real sensor physics: humidity carries 68.6%
+weight, followed by temperature (19.0%), delta_hum (8.8%), and delta_temp (3.6%).
+
+43
+00:03:43,910 --> 00:03:49,210
+Including first-order temporal deltas (delta_hum and delta_temp) allows
+fast separation of abrupt humidification spikes from steady ambient drift.
+
+44
+00:03:49,810 --> 00:03:55,210
+The 232.27 KB model achieves 95.00% accuracy (19/20), 0.9501 Macro F1,
+100% Normal recall (8/8), and 100% Anomaly precision and recall (6/6).
+
+45
+00:03:55,410 --> 00:04:00,710
+Across 1,000 single-sample trials, inference latency averages 21.71 ms
+(min 18.04 ms, P95 32.52 ms) — well under the 50 ms target.
+
+46
+00:04:03,810 --> 00:04:08,710
+Across 1,142 real samples, full-session E2E telemetry latency averages
+236.04 ms (P95 = 601.74 ms), staying comfortably below the 1,000 ms target.
+
+47
+00:04:08,910 --> 00:04:13,710
+Isolated spikes up to 3813.45 ms reflect transient WAN TCP retries
+while local SQLite persistence continues uninterrupted without blocking.
+
+48
+00:04:14,310 --> 00:04:23,710
+Gateway-to-MCU command turnaround averages 3.45 ms for CoreIOT RPC
+and 3.61 ms for Local Streamlit (n = 6 each) — far below 2,000 ms and 500 ms targets.
+
+49
+00:04:24,310 --> 00:04:33,710
+Across 5 physical lab sessions (1,142 expected packets), USB CDC Serial
+maintained 0.00% packet loss (0 dropped frames) while capturing real humidity anomalies.
+
+50
+00:04:34,310 --> 00:04:39,810
+Table 4.1 summary confirms all six experimental metrics pass on real hardware:
+telemetry latency, RPC and local control speed, zero Serial packet loss, and AI performance.
+
+51
+00:04:40,010 --> 00:04:45,710
+ESP32-S3 memory stays lean (13.9% RAM, 22.9% Flash), and SQLite WAL
+delivered zero lock errors across concurrent gateway and dashboard access.
+
+52
+00:04:46,310 --> 00:04:56,710
+All claimed rubric elements (T07–T13, T15, and N06) were demonstrated live
+on Yolo:UNO ESP32-S3 hardware, the two-process PC Gateway, and CoreIOT Cloud.
+
+53
+00:04:57,310 --> 00:05:03,610
+Complete source code, trained Random Forest model, and CoreIOT JSON exports
+are published on GitHub. Thank you for watching.

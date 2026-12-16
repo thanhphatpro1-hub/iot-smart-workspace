@@ -1,0 +1,114 @@
+{
+  "generated_at_utc": "2026-12-15T08:58:40.990958+00:00",
+  "dataset_path": "C:\\AntiGravity_Projects\\BTL_IOT\\ai\\data\\dataset_real.csv",
+  "model_path": "C:\\AntiGravity_Projects\\BTL_IOT\\ai\\models\\anomaly_rf.joblib",
+  "model_artifact_type": "RandomForestClassifier",
+  "model_size_kb": 232.27,
+  "hyperparameters": {
+    "n_estimators": 100,
+    "max_depth": 8,
+    "random_state": 42,
+    "test_size": 0.2,
+    "stratify": true
+  },
+  "feature_columns": [
+    "temperature",
+    "humidity",
+    "delta_temp",
+    "delta_hum"
+  ],
+  "class_order": [
+    "Normal",
+    "Warning",
+    "Anomaly"
+  ],
+  "dataset_summary": {
+    "total_samples": 98,
+    "train_samples": 78,
+    "test_samples": 20,
+    "class_counts": {
+      "Normal": 38,
+      "Warning": 30,
+      "Anomaly": 30
+    }
+  },
+  "metrics": {
+    "accuracy": 0.95,
+    "accuracy_pct": 95.0,
+    "precision_macro": 0.962963,
+    "precision_weighted": 0.955556,
+    "recall_macro": 0.944444,
+    "recall_weighted": 0.95,
+    "f1_macro": 0.950089,
+    "f1_weighted": 0.949198,
+    "classification_report": {
+      "Normal": {
+        "precision": 0.8888888888888888,
+        "recall": 1.0,
+        "f1-score": 0.9411764705882353,
+        "support": 8.0
+      },
+      "Warning": {
+        "precision": 1.0,
+        "recall": 0.8333333333333334,
+        "f1-score": 0.9090909090909091,
+        "support": 6.0
+      },
+      "Anomaly": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 6.0
+      },
+      "accuracy": 0.95,
+      "macro avg": {
+        "precision": 0.9629629629629629,
+        "recall": 0.9444444444444445,
+        "f1-score": 0.9500891265597148,
+        "support": 20.0
+      },
+      "weighted avg": {
+        "precision": 0.9555555555555555,
+        "recall": 0.95,
+        "f1-score": 0.9491978609625669,
+        "support": 20.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        8,
+        0,
+        0
+      ],
+      [
+        1,
+        5,
+        0
+      ],
+      [
+        0,
+        0,
+        6
+      ]
+    ]
+  },
+  "feature_importances": {
+    "temperature": 0.190333,
+    "humidity": 0.685664,
+    "delta_temp": 0.035865,
+    "delta_hum": 0.088138
+  },
+  "inference_latency": {
+    "trials": 1000,
+    "mean_ms": 21.7052,
+    "min_ms": 18.0423,
+    "max_ms": 60.6448,
+    "p95_ms": 32.5151,
+    "std_ms": 4.8174
+  },
+  "charts": [
+    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\ai_confusion_matrix.png",
+    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\ai_feature_importance.png",
+    "C:\\AntiGravity_Projects\\BTL_IOT\\docs\\charts\\ai_dataset_distribution.png"
+  ]
+}
